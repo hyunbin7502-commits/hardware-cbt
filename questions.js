@@ -95,46 +95,53 @@ window.QUESTION_BANK = [
 ];
 
 
-// === 객관식 통일 패치 ===
-// 단답형·면접형 문항은 원본 정답/모범답안을 정답 보기로 삼아 4지선다로 변환한다.
-// 오답 보기는 같은 장의 등록 개념과 용어에서 가져오며, 정답 내용은 변경하지 않는다.
-(function convertAllToFourChoice(){
+// === 원본 문항 객관식 변환 ===
+(function convertToFourChoices(){
   const bank=window.QUESTION_BANK;
   if(!Array.isArray(bank)) return;
-  const norm=s=>String(s||"").trim();
-  const answerOf=q=>norm((q.accept&&q.accept[0])||q.solution||q.answerText||"");
+  const clean=v=>String(v??"").trim();
+  const answerOf=q=>clean((q.accept&&q.accept[0])||q.solution||q.answerText||"");
+  const stableShuffle=(items,seed)=>{
+    const a=[...items];let h=0;
+    for(let i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))>>>0;
+    for(let i=a.length-1;i>0;i--){h=(h*1664525+1013904223)>>>0;const j=h%(i+1);[a[i],a[j]]=[a[j],a[i]];}
+    return a;
+  };
+  const answerPool=chapter=>bank.filter(q=>String(q.chapter)===String(chapter))
+    .flatMap(q=>[...(q.accept||[]),q.solution,q.answerText])
+    .map(clean).filter(v=>v&&v.length<=70);
   bank.forEach(q=>{
     const correct=answerOf(q);
-    if(q.type!=="choice"){
-      q.originalType=q.type;
-      q.type="choice";
-      q.typeLabel="객관식";
-      const pool=bank.filter(x=>x!==q&&String(x.chapter)===String(q.chapter))
-        .flatMap(x=>[...(x.accept||[]),x.solution,x.answerText,...(x.options||[])])
-        .concat(bank.filter(x=>x!==q).flatMap(x=>[...(x.accept||[]),x.solution,x.answerText,...(x.options||[])]));
+    if(!q.originalType) q.originalType=q.type;
+    if(q.originalType!=="choice"){
       const seen=new Set([correct.toLocaleLowerCase()]);
       const wrong=[];
-      for(const item of pool){
-        const value=norm(item),key=value.toLocaleLowerCase();
-        if(!value||value.length>100||seen.has(key)) continue;
-        seen.add(key);wrong.push(value);
+      for(const v of answerPool(q.chapter)){
+        const key=v.toLocaleLowerCase();
+        if(seen.has(key))continue;
+        seen.add(key);wrong.push(v);
         if(wrong.length===3)break;
       }
-      q.options=[correct,...wrong];
-      for(let i=q.options.length-1;i>0;i--){
-        const j=Math.floor(Math.random()*(i+1));
-        [q.options[i],q.options[j]]=[q.options[j],q.options[i]];
-      }
+      // 보기 원문이 없는 단답·완성·연결형·면접형만 정답과 같은 장의 용어로 보기 구성
+      q.options=stableShuffle([correct,...wrong],q.question||String(q.chapter));
       q.answer=q.options.indexOf(correct);
-      q.solution=correct;
-    }else if(Array.isArray(q.options)&&q.options.length>4){
-      const correctOption=q.options[q.answer];
-      q.options=[correctOption,...q.options.filter((_,i)=>i!==q.answer).slice(0,3)];
-      for(let i=q.options.length-1;i>0;i--){
-        const j=Math.floor(Math.random()*(i+1));
-        [q.options[i],q.options[j]]=[q.options[j],q.options[i]];
+      q.type="choice";
+      q.typeLabel="객관식";
+    }else{
+      // 원본 선다형은 기존 보기 순서를 우선 보존한다.
+      const original=Array.isArray(q.options)?[...q.options]:[];
+      const correctIndex=Number(q.answer);
+      if(original.length>4){
+        const selected=original.filter((_,i)=>i===correctIndex || i!==correctIndex).slice(0,4);
+        if(!selected.includes(original[correctIndex])){
+          selected[3]=original[correctIndex];
+        }
+        q.options=selected;
+        q.answer=q.options.indexOf(original[correctIndex]);
       }
-      q.answer=q.options.indexOf(correctOption);
+      if(q.options?.length===4) q.type="choice";
+      q.typeLabel="객관식";
     }
+    q.solution=correct||q.solution;
   });
 })();
