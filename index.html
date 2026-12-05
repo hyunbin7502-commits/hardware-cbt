@@ -85,7 +85,7 @@ function buildOptions(q){
  q.options=shuffled;q.answer=shuffled.findIndex(v=>canonical(v)===canonical(correct));q.type="choice";q.typeLabel="객관식";
  return q.options;
 }
-bank.forEach(q=>{if(q.type!=="interview")buildOptions(q);});\nwindow.QUESTION_BANK=bank.filter(q=>q.type==="interview"||(Array.isArray(q.options)&&q.options.length===4&&new Set(q.options.map(canonical)).size===4&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4));
+bank.forEach(q=>{if(q.type!=="interview")buildOptions(q);});\nconst validBank=bank.filter(q=>q.type==="interview"||(Array.isArray(q.options)&&q.options.length===4&&q.options.every(v=>String(v??"").trim())&&new Set(q.options.map(canonical)).size===4&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4));bank.splice(0,bank.length,...validBank);window.QUESTION_BANK=bank;
 const names={1:"정보통신기기 사양결정",2:"제품회로설계",3:"정보통신기기 PCB 개발",4:"타겟보드 제작",5:"하드웨어 부품 선정",6:"제품 자체인증 진행"};
 let qs=[],answers={},idx=0,lastResults=[];
 const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
