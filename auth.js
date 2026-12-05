@@ -29,13 +29,14 @@
         p=document.createElement("section");
         p.id="adminPanel";
         p.className="panel";
-        p.innerHTML="<hr><h2>회원 승인 관리</h2><p class='muted'>초대 신청한 회원을 여기서 승인하거나 반려할 수 있습니다.</p><div id='pendingList'></div>";
-        main.append(p);
+        p.innerHTML="<h2>관리자 · 회원 승인 관리</h2><p class='muted'>초대 신청한 회원을 여기서 승인하거나 반려할 수 있습니다.</p><div class='row' style='margin-bottom:12px'><button type='button' id='refreshMembers' class='secondary'>목록 새로고침</button></div><div id='pendingList'></div>";
+        main.prepend(p);
       }
       p.classList.remove("hidden");
       const {data,error}=await client.from("cbt_profiles").select("*").order("created_at",{ascending:true});
-      if(error){$("#pendingList").textContent="회원 목록을 불러오지 못했습니다.";return}
-      const list=$("#pendingList");list.replaceChildren();
+      const list=p.querySelector("#pendingList");
+      if(error){list.textContent="회원 목록을 불러오지 못했습니다: "+error.message;return}
+      list.replaceChildren();
       data.forEach(row=>{
         const item=document.createElement("div");item.className="reviewitem";
         const label=document.createElement("b");label.textContent=(row.display_name||"(이름 없음)")+" · "+row.email+" · "+row.status;item.append(label);
@@ -45,6 +46,9 @@
           item.append(controls);
         }list.append(item);
       });
+      const refresh=p.querySelector("#refreshMembers");
+      if(refresh) refresh.onclick=admin;
+      if(!data.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="아직 신청한 회원이 없습니다.";list.append(empty);}
     }
     $("#signIn").onclick=async()=>{const {data,error}=await client.auth.signInWithPassword({email:$("#authEmail").value.trim(),password:$("#authPassword").value});if(error){note("로그인 실패: "+error.message);return}await enter(data.user)};
     $("#signUp").onclick=async()=>{const email=$("#authEmail").value.trim(),password=$("#authPassword").value,name=$("#authName").value.trim();if(!email||password.length<8||!name){note("이메일, 이름, 8자 이상의 비밀번호를 입력하세요.");return}const {error}=await client.auth.signUp({email,password,options:{data:{display_name:name}}});note(error?"신청 실패: "+error.message:"가입 신청이 접수되었습니다. 이메일 인증이 필요한 경우 인증 후 관리자 승인을 기다려 주세요.")};
