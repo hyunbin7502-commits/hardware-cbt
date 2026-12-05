@@ -95,62 +95,130 @@ window.QUESTION_BANK = [
 ];
 
 
-// === 원본 문항 객관식 변환 ===
-(function convertToFourChoices(){
+// === 객관식 보기 품질 개선 및 면접 서술형 유지 ===
+(function buildBalancedChoices(){
   const bank=window.QUESTION_BANK;
   if(!Array.isArray(bank)) return;
   const clean=v=>String(v??"").trim();
-  const answerOf=q=>clean((q.accept&&q.accept[0])||q.solution||q.answerText||"");
-  const optionAnswer=q=>{
-    const full=answerOf(q);
-    if(q.type==="interview"||q.originalType==="interview"){
-      const first=full.split(/(?<=[.!?。])\\s+/)[0];
-      return first.length>100?first.slice(0,97)+"…":first;
-    }
-    return full;
+  const key=v=>clean(v).toLocaleLowerCase().replace(/[\\s\\p{P}]/gu,"");
+  const groups={
+    marks:["KC 마크","KS 마크","CE 마크","Q 마크"],
+    cad:["OrCAD Capture","PSpice","PCB Editor","Gerber Viewer"],
+    cadChecks:["ERC","DRC","DFM","DFA"],
+    board:["PCB","PCBA","SMT","BOM"],
+    files:["Netlist(네트리스트)","Gerber 파일","Drill 파일","BOM 파일"],
+    connectors:["Off-Page Connector","Hierarchical Port","Net Alias","Power Symbol"],
+    pins:["Open Collector","3-State","Push-Pull","Open Drain"],
+    emc:["EMI","EMS","EMC","ESD"],
+    holes:["PTH","NPTH","Via","Blind Via"],
+    finishes:["HASL","OSP","ENIG","Hard Gold"],
+    standards:["IPC-A-610","IPC-A-620","IPC-2221","IPC-7351"],
+    equipment:["오실로스코프","스펙트럼 분석기","신호 발생기","논리 분석기"],
+    resistances:["레지스턴스","임피던스","리액턴스","어드미턴스"],
+    solder:["냉땜","브리지","맨하탄(톰스톤)","미납땜"],
+    packages:["0402","0603","0805","1206"],
+    layers:["솔더마스크","실크스크린","동박층","유전체층"],
+    materials:["FR-2","FR-3","FR-4","CEM-1"],
+    tests:["동작시험","성능시험","환경시험","수명시험"],
+    stages:["디자인리뷰(DR)","워킹샘플(WS)","통합","시험양산(PP)","양산(MP)"],
+    materials2:["저항","커패시터","인덕터","다이오드"],
+    actives:["트랜지스터","다이오드","집적회로(IC)","저항"],
+    passive:["저항","커패시터","인덕터","트랜지스터"],
+    testEnv:["항온항습기","고온시험기","열충격시험기","진동시험기"]
   };
-  const stableShuffle=(items,seed)=>{
-    const a=[...items];let h=0;
-    for(let i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))>>>0;
-    for(let i=a.length-1;i>0;i--){h=(h*1664525+1013904223)>>>0;const j=h%(i+1);[a[i],a[j]]=[a[j],a[i]];}
-    return a;
+  const groupFor=q=>{
+    const t=q.question+" "+(q.solution||"");
+    if(/KC|CE|KS|Q 마크|인증 마크/.test(t))return "marks";
+    if(/PSpice|시뮬레이션 프로그램/.test(t))return "cad";
+    if(/ERC|DRC|DFM|규칙 위반|제조 가능/.test(t))return "cadChecks";
+    if(/Off-Page|PAGE 신호|SCHEMATIC/.test(t))return "connectors";
+    if(/Open Collector|High impedance|핀 타입/.test(t))return "pins";
+    if(/EMI|EMS|EMC|전자파/.test(t))return "emc";
+    if(/PTH|NPTH|관통 구멍|홀 약어/.test(t))return "holes";
+    if(/OSP|ENIG|HASL|표면처리/.test(t))return "finishes";
+    if(/IPC-A|조립 상태 허용|하네스 조립 표준/.test(t))return "standards";
+    if(/오실로스코프|스펙트럼|파형|계측장비|측정·추적/.test(t))return "equipment";
+    if(/저항값|직류 저항/.test(t))return "resistances";
+    if(/냉땜|맨하탄|톰스톤|납땜/.test(t))return "solder";
+    if(/인치 코드|패키지/.test(t))return "packages";
+    if(/솔더마스크|PCB의 맨 위층|층은/.test(t))return "layers";
+    if(/FR-4|절연 재료/.test(t))return "materials";
+    if(/시험 항목/.test(t))return "tests";
+    if(/평가 단계|순서대로/.test(t))return "stages";
+    if(/능동형/.test(t))return "actives";
+    if(/수동형/.test(t))return "passive";
+    if(/항온항습|온도와 습도/.test(t))return "testEnv";
+    if(/부품 목록|자재 명세서|BOM/.test(t))return "board";
+    if(/부품 연결 정보 파일|네트리스트/.test(t))return "files";
+    if(/PCB|인쇄 회로 기판/.test(t))return "board";
+    if(/저항|커패시터|인덕터|다이오드/.test(t))return "materials2";
+    return null;
   };
-  const answerPool=chapter=>bank.filter(q=>String(q.chapter)===String(chapter))
-    .flatMap(q=>[...(q.accept||[]),q.solution,q.answerText])
-    .map(clean).filter(v=>v&&v.length<=70);
+  const custom={
+    "회로 시뮬레이션 프로그램":["PSpice","OrCAD Capture","PCB Editor","Gerber Viewer"],
+    "네트리스트(Netlist)":["BOM 파일","Gerber 파일","Drill 파일","Pick and Place 파일"],
+    "Netlist(네트리스트)":["BOM 파일","Gerber 파일","Drill 파일","Pick and Place 파일"],
+    "Footprint":["Symbol","Netlist","Gerber","BOM"],
+    "풋프린트":["회로도 심벌","네트리스트","거버 데이터","자재명세서"],
+    "BOM(Bill of Material)":["Netlist","Gerber","Drill Drawing","Pick and Place"],
+    "Silkscreen_Top.art":["Drill_Draw.art"," soldermask_top.art","copper_top.art","board_outline.art"],
+    "Drill_Draw.art":["Silkscreen_Top.art","Copper_Top.art","Soldermask_Top.art","Assembly_Top.art"],
+    "약 35㎛":["약 17.5㎛","약 70㎛","약 105㎛","약 140㎛"],
+    "35㎛":["17.5㎛","70㎛","105㎛","140㎛"],
+    "1.6㎜(1.6T)":["0.8㎜(0.8T)","1.0㎜(1.0T)","2.0㎜(2.0T)","3.2㎜(3.2T)"],
+    "1.6T":["0.8T","1.0T","2.0T","3.2T"],
+    "굵어진다":["가늘어진다","변하지 않는다","길어진다","저항이 커진다"],
+    "단발(Single)":["Auto","Normal","Single Sequence","Roll"],
+    "UART":["SPI","I2C","CAN","USB"],
+    "FR-4":["FR-2","FR-3","CEM-1","XPC"],
+    "0603":["0402","0805","1206","1210"]
+  };
+  const normalizedGroups=Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,v]));
   bank.forEach(q=>{
-    const fullCorrect=answerOf(q);
-    const correct=optionAnswer(q);
-    if(!q.originalType) q.originalType=q.type;
-    if(q.originalType!=="choice"){
-      const seen=new Set([correct.toLocaleLowerCase()]);
-      const wrong=[];
-      for(const v of answerPool(q.chapter)){
-        const key=v.toLocaleLowerCase();
-        if(seen.has(key))continue;
-        seen.add(key);wrong.push(v);
-        if(wrong.length===3)break;
-      }
-      // 보기 원문이 없는 단답·완성·연결형·면접형만 정답과 같은 장의 용어로 보기 구성
-      q.options=stableShuffle([correct,...wrong],q.question||String(q.chapter));
-      q.answer=q.options.indexOf(correct);
-      q.type="choice";
-      q.typeLabel="객관식";
-    }else{
-      // 원본 선다형은 기존 보기 순서를 우선 보존한다.
-      const original=Array.isArray(q.options)?[...q.options]:[];
-      const correctIndex=Number(q.answer);
-      if(original.length>4){
-        const selected=original.filter((_,i)=>i===correctIndex || i!==correctIndex).slice(0,4);
-        if(!selected.includes(original[correctIndex])){
-          selected[3]=original[correctIndex];
-        }
-        q.options=selected;
-        q.answer=q.options.indexOf(original[correctIndex]);
-      }
-      if(q.options?.length===4) q.type="choice";
-      q.typeLabel="객관식";
+    const originalType=q.originalType||q.type;
+    if(originalType==="interview"||q.type==="interview"){
+      q.type="interview";
+      q.typeLabel="면접 서술형";
+      delete q.options;
+      delete q.answer;
+      return;
     }
-    q.solution=fullCorrect||q.solution;
+    if(originalType==="short"||q.type==="short"){
+      const correct=clean((q.accept&&q.accept[0])||q.solution||"");
+      if(!correct)return;
+      let candidates=custom[correct]||null;
+      if(!candidates){
+        const group=groupFor(q);
+        candidates=group?normalizedGroups[group]:null;
+      }
+      if(!candidates)return;
+      const seen=new Set([key(correct)]);
+      const unique=[];
+      for(const item of candidates){
+        const v=clean(item),k=key(v);
+        if(!v||seen.has(k))continue;
+        seen.add(k);unique.push(v);
+      }
+      if(unique.length<3)return;
+      const wrong=unique.slice(0,3);
+      const options=[correct,...wrong];
+      // 문제별 고정 섞기: 새로고침해도 보기 순서가 바뀌지 않음
+      let h=0;const seed=q.question||correct;
+      for(let i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))>>>0;
+      for(let i=options.length-1;i>0;i--){h=(h*1664525+1013904223)>>>0;const j=h%(i+1);[options[i],options[j]]=[options[j],options[i]];}
+      q.options=options;q.answer=options.indexOf(correct);q.type="choice";q.typeLabel="객관식";
+      return;
+    }
+    if(q.type==="choice"&&Array.isArray(q.options)){
+      const correct=q.options[q.answer];
+      const unique=[];const seen=new Set();
+      q.options.forEach(v=>{const k=key(v);if(!seen.has(k)){seen.add(k);unique.push(v);}});
+      if(unique.length!==q.options.length){
+        const replacement=(groups[groupFor(q)]||[]).filter(v=>!seen.has(key(v)));
+        while(unique.length<4&&replacement.length)unique.push(replacement.shift());
+        q.options=unique;
+        q.answer=q.options.indexOf(correct);
+      }
+    }
   });
 })();
