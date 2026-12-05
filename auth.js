@@ -30,7 +30,7 @@
         p.id="adminPanel";
         p.className="panel";
         p.style.display="block";p.style.visibility="visible";p.style.marginBottom="20px";
-        p.innerHTML="<h2>관리자 · 회원 승인 관리</h2><p class='muted'>초대 신청한 회원을 여기서 승인하거나 반려할 수 있습니다.</p><div class='row' style='margin-bottom:12px'><button type='button' id='refreshMembers' class='secondary'>목록 새로고침</button></div><div id='pendingList'></div><hr style='border:0;border-top:1px solid #e5eaf2;margin:24px 0'><h2>회원 메시지함</h2><p class='muted'>회원들이 보낸 문제 오류·정답 및 해설 수정·기능 제안입니다.</p><div class='row' style='margin-bottom:12px'><button type='button' id='refreshFeedback' class='secondary'>메시지 새로고침</button></div><div id='adminFeedbackList'></div>";
+        p.innerHTML="<h2>관리자 · 회원 승인 관리</h2><p class='muted'>승인 대기 중인 회원만 이 목록에 표시됩니다. 승인된 회원은 관리자 설정에서 확인할 수 있습니다.</p><div class='row' style='margin-bottom:12px'><button type='button' id='refreshMembers' class='secondary'>목록 새로고침</button><button type='button' id='openAdminSettings' class='secondary'>관리자 설정</button></div><div id='pendingList'></div><div id='adminSettings' class='reviewitem' style='display:none;margin-top:16px'><h3>관리자 설정 · 승인된 회원</h3><p class='muted'>승인된 회원 이메일은 이곳에서만 확인할 수 있습니다.</p><div id='approvedMembersList'></div></div><hr style='border:0;border-top:1px solid #e5eaf2;margin:24px 0'><h2>회원 메시지함</h2><p class='muted'>회원들이 보낸 문제 오류·정답 및 해설 수정·기능 제안입니다.</p><div class='row' style='margin-bottom:12px'><button type='button' id='refreshFeedback' class='secondary'>메시지 새로고침</button></div><div id='adminFeedbackList'></div>";
         main.prepend(p);
       }
       p.classList.remove("hidden");p.style.display="block";p.style.visibility="visible";
@@ -38,7 +38,8 @@
       const list=p.querySelector("#pendingList");
       if(error){list.textContent="회원 목록을 불러오지 못했습니다: "+error.message+" (관리자 권한/RLS 설정을 확인해야 합니다.)";return}
       list.replaceChildren();
-      data.forEach(row=>{
+      const pendingMembers=data.filter(row=>row.status!=="approved");
+      pendingMembers.forEach(row=>{
         const item=document.createElement("div");item.className="reviewitem";
         const label=document.createElement("b");label.textContent=(row.display_name||"(이름 없음)")+" · "+row.email+" · "+row.status;item.append(label);
         if(row.role!=="admin"){
@@ -71,7 +72,24 @@
       });
       const refresh=p.querySelector("#refreshMembers");
       if(refresh) refresh.onclick=admin;
-      if(!data.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="아직 신청한 회원이 없습니다.";list.append(empty);}
+      if(!pendingMembers.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="승인 대기 중인 회원이 없습니다.";list.append(empty);}
+      const settings=p.querySelector("#adminSettings");
+      const settingsButton=p.querySelector("#openAdminSettings");
+      if(settingsButton)settingsButton.onclick=()=>{
+        const opening=settings.style.display==="none";settings.style.display=opening?"block":"none";
+        if(opening){
+          const approvedBox=p.querySelector("#approvedMembersList");approvedBox.replaceChildren();
+          const approvedMembers=data.filter(row=>row.status==="approved");
+          if(!approvedMembers.length)approvedBox.textContent="승인된 회원이 없습니다.";
+          approvedMembers.forEach(row=>{
+            const item=document.createElement("div");item.className="row";item.style.justifyContent="space-between";item.style.padding="8px 0";
+            const label=document.createElement("span");label.textContent=(row.display_name||"이름 없음")+" · "+row.email;item.append(label);
+            const revoke=document.createElement("button");revoke.type="button";revoke.className="secondary";revoke.textContent="승인 취소";
+            revoke.onclick=async()=>{if(!confirm((row.email||"회원")+"의 승인을 취소할까요?"))return;revoke.disabled=true;try{const {data:updated,error}=await client.from("cbt_profiles").update({status:"pending",updated_at:new Date().toISOString()}).eq("user_id",row.user_id).select("user_id,status").maybeSingle();if(error)throw error;if(!updated)throw new Error("승인 상태를 변경하지 못했습니다.");await admin()}catch(e){alert("승인 취소 실패: "+(e.message||String(e)));revoke.disabled=false}};
+            item.append(revoke);approvedBox.append(item);
+          });
+        }
+      };
       async function loadFeedback(){
         const box=p.querySelector("#adminFeedbackList");box.textContent="메시지를 불러오는 중...";
         const {data:messages,error:feedbackError}=await client.from("cbt_feedback").select("id,user_id,email,category,subject,message,status,created_at").neq("status","처리 완료").order("created_at",{ascending:false}).limit(200);
