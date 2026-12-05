@@ -93,3 +93,48 @@ window.QUESTION_BANK = [
 {"chapter":6,"type":"interview","typeLabel":"면접형","question":"전기용품 안전관리 제도의 종류를 설명하시오.","accept":["안전인증, 안전확인, 공급자적합성확인으로 나눕니다. 안전인증은 제품시험과 공장심사, 안전확인은 지정 시험기관 제품시험 후 신고, 공급자적합성확인은 제조·수입자가 스스로 시험·확인합니다."],"solution":"안전인증, 안전확인, 공급자적합성확인으로 나눕니다. 안전인증은 제품시험과 공장심사, 안전확인은 지정 시험기관 제품시험 후 신고, 공급자적합성확인은 제조·수입자가 스스로 시험·확인합니다.","explanation":"세 제도의 절차와 위험도 차이."},
 {"chapter":6,"type":"interview","typeLabel":"면접형","question":"욕조곡선에서 고장률의 시간 변화를 설명하시오.","accept":["초기고장기는 고장률이 감소하고, 우발고장기는 낮고 일정하며, 마모고장기는 노화·마모로 고장률이 증가합니다."],"solution":"초기고장기는 고장률이 감소하고, 우발고장기는 낮고 일정하며, 마모고장기는 노화·마모로 고장률이 증가합니다.","explanation":"초기 → 우발 → 마모 순서."}
 ];
+
+
+// === 객관식 통일 패치 ===
+// 단답형·면접형 문항은 원본 정답/모범답안을 정답 보기로 삼아 4지선다로 변환한다.
+// 오답 보기는 같은 장의 등록 개념과 용어에서 가져오며, 정답 내용은 변경하지 않는다.
+(function convertAllToFourChoice(){
+  const bank=window.QUESTION_BANK;
+  if(!Array.isArray(bank)) return;
+  const norm=s=>String(s||"").trim();
+  const answerOf=q=>norm((q.accept&&q.accept[0])||q.solution||q.answerText||"");
+  bank.forEach(q=>{
+    const correct=answerOf(q);
+    if(q.type!=="choice"){
+      q.originalType=q.type;
+      q.type="choice";
+      q.typeLabel="객관식";
+      const pool=bank.filter(x=>x!==q&&String(x.chapter)===String(q.chapter))
+        .flatMap(x=>[...(x.accept||[]),x.solution,x.answerText,...(x.options||[])])
+        .concat(bank.filter(x=>x!==q).flatMap(x=>[...(x.accept||[]),x.solution,x.answerText,...(x.options||[])]));
+      const seen=new Set([correct.toLocaleLowerCase()]);
+      const wrong=[];
+      for(const item of pool){
+        const value=norm(item),key=value.toLocaleLowerCase();
+        if(!value||value.length>100||seen.has(key)) continue;
+        seen.add(key);wrong.push(value);
+        if(wrong.length===3)break;
+      }
+      q.options=[correct,...wrong];
+      for(let i=q.options.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [q.options[i],q.options[j]]=[q.options[j],q.options[i]];
+      }
+      q.answer=q.options.indexOf(correct);
+      q.solution=correct;
+    }else if(Array.isArray(q.options)&&q.options.length>4){
+      const correctOption=q.options[q.answer];
+      q.options=[correctOption,...q.options.filter((_,i)=>i!==q.answer).slice(0,3)];
+      for(let i=q.options.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [q.options[i],q.options[j]]=[q.options[j],q.options[i]];
+      }
+      q.answer=q.options.indexOf(correctOption);
+    }
+  });
+})();
