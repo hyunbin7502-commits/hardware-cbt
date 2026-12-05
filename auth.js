@@ -5,7 +5,7 @@
   if(!main)return;
   main.classList.add("hidden");
   const root=document.createElement("main");root.id="authRoot";root.style.maxWidth="680px";
-  root.innerHTML='<section class="panel"><h2>회원 로그인</h2><p class="muted">초대 신청 후 관리자의 승인을 받아야 CBT에 입장할 수 있습니다.</p><div id="authNotice" class="muted"></div><div class="field"><label>이메일</label><input id="authEmail" type="email" autocomplete="email" placeholder="이메일 주소"></div><div class="field"><label>비밀번호</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="비밀번호 (8자 이상)"></div><div class="field" id="nameField"><label>이름</label><input id="authName" placeholder="이름 또는 별칭"></div><div class="row"><button id="signIn">로그인</button><button class="secondary" id="signUp">초대 신청</button></div><div id="adminPanel" class="hidden"><hr><h2>회원 승인 관리</h2><div id="pendingList"></div></div><div class="row" style="margin-top:18px"><button class="secondary hidden" id="signOut">로그아웃</button></div></section>';
+  root.innerHTML='<section class="panel"><h2>회원 로그인</h2><p class="muted">초대 신청 후 관리자의 승인을 받아야 CBT에 입장할 수 있습니다.</p><div id="authNotice" class="muted"></div><div class="field"><label>이메일</label><input id="authEmail" type="email" autocomplete="email" placeholder="이메일 주소"></div><div class="field"><label>비밀번호</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="비밀번호 (8자 이상)"></div><div class="field" id="nameField"><label>이름</label><input id="authName" placeholder="이름 또는 별칭"></div><div class="row"><button id="signIn">로그인</button><button class="secondary" id="signUp">초대 신청</button></div><div class="row" style="margin-top:18px"><button class="secondary hidden" id="signOut">로그아웃</button></div></section>';
   document.body.insertBefore(root,main);
   const note=(s)=>document.querySelector("#authNotice").textContent=s;
   if(!valid){note("인증 서버 설정이 필요합니다. 저장소의 config.js에 Supabase Project URL과 anon public key를 입력하고, supabase/schema.sql을 Supabase SQL Editor에서 실행해야 승인·로그인이 작동합니다. 현재 CBT는 설정 전까지 잠금 상태입니다.");return;}
@@ -24,7 +24,15 @@
       if(data.role==="admin")admin();
     }
     async function admin(){
-      const p=$("#adminPanel");p.classList.remove("hidden");
+      let p=main.querySelector("#adminPanel");
+      if(!p){
+        p=document.createElement("section");
+        p.id="adminPanel";
+        p.className="panel";
+        p.innerHTML="<hr><h2>회원 승인 관리</h2><p class='muted'>초대 신청한 회원을 여기서 승인하거나 반려할 수 있습니다.</p><div id='pendingList'></div>";
+        main.append(p);
+      }
+      p.classList.remove("hidden");
       const {data,error}=await client.from("cbt_profiles").select("*").order("created_at",{ascending:true});
       if(error){$("#pendingList").textContent="회원 목록을 불러오지 못했습니다.";return}
       const list=$("#pendingList");list.replaceChildren();
