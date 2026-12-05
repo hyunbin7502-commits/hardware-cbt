@@ -73,7 +73,44 @@
       const refresh=p.querySelector("#refreshMembers");
       if(refresh) refresh.onclick=admin;
       if(!pendingMembers.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="승인 대기 중인 회원이 없습니다.";list.append(empty);}
+      
       const settings=p.querySelector("#adminSettings");
+      if(settings && !p.querySelector("#addMemberForm")){
+        const form=document.createElement("div");
+        form.id="addMemberForm"; form.className="reviewitem"; form.style.marginBottom="16px";
+        form.innerHTML="<h3>사이트에서 회원 추가</h3><label for='newMemberEmail'>이메일</label><input id='newMemberEmail' type='email' placeholder='member@example.com'><label for='newMemberName'>이름</label><input id='newMemberName' placeholder='회원 이름'><label for='newMemberPassword'>임시 비밀번호 (8자 이상)</label><input id='newMemberPassword' type='password' placeholder='임시 비밀번호'><button type='button' id='createMemberButton'>회원 추가 및 승인</button><p id='createMemberNotice' class='muted' aria-live='polite'></p>";
+        settings.prepend(form);
+        form.querySelector("#createMemberButton").onclick=async()=>{
+          const email=form.querySelector("#newMemberEmail").value.trim();
+          const display_name=form.querySelector("#newMemberName").value.trim();
+          const password=form.querySelector("#newMemberPassword").value;
+          const notice=form.querySelector("#createMemberNotice");
+          const button=form.querySelector("#createMemberButton");
+          if(!email || password.length<8){notice.textContent="이메일과 8자 이상의 비밀번호를 입력해주세요.";return}
+          if(!confirm(email+" 회원을 생성하고 즉시 승인할까요?"))return;
+          button.disabled=true;notice.textContent="추가 중...";
+          try{
+            const {data:{session}}=await client.auth.getSession();
+            if(!session)throw new Error("관리자 로그인이 필요합니다.");
+            const response=await fetch(cfg.SUPABASE_URL+"/functions/v1/admin-create-member",{
+              method:"POST",
+              headers:{"Content-Type":"application/json","apikey":cfg.SUPABASE_ANON_KEY,"Authorization":"Bearer "+session.access_token},
+              body:JSON.stringify({email,password,display_name})
+            });
+            const result=await response.json();
+            if(!response.ok)throw new Error(result.error||"회원 추가 실패");
+            notice.textContent="회원 생성 및 승인 완료: "+result.email;
+            form.querySelector("#newMemberEmail").value="";
+            form.querySelector("#newMemberName").value="";
+            form.querySelector("#newMemberPassword").value="";
+            await admin();
+            const current=main.querySelector("#adminSettings");
+            if(current)current.style.display="block";
+          }catch(error){notice.textContent="추가 실패: "+(error.message||String(error))}
+          finally{button.disabled=false}
+        };
+      }
+
       const settingsButton=p.querySelector("#openAdminSettings");
       if(settingsButton)settingsButton.onclick=()=>{
         const opening=settings.style.display==="none";settings.style.display=opening?"block":"none";
