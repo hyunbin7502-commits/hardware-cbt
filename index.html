@@ -9,7 +9,7 @@
 header{background:#101a32;color:white;padding:23px max(18px,calc((100% - 1050px)/2))}header h1{font-size:21px;margin:0 0 5px}header p{margin:0;color:#bac6dc;font-size:13px}
 main{max-width:1050px;margin:25px auto;padding:0 16px}.panel{background:#fff;border:1px solid #e1e6ef;border-radius:16px;padding:22px;margin-bottom:15px;box-shadow:0 4px 18px #18274408}
 h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-height:1.65}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.field{display:grid;gap:6px;margin:14px 0}.field label{font-size:13px;font-weight:700;color:#46536a}select,input,textarea{border:1px solid #d6deeb;border-radius:9px;padding:10px;background:white;color:#172033}select{min-width:220px}.stats{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tag{font-size:12px;background:#edf2ff;color:#3452a1;padding:7px 10px;border-radius:99px}.hidden{display:none!important}
-.progressbar{height:7px;background:#e8edf5;border-radius:9px;overflow:hidden;margin:14px 0}.progressbar span{display:block;height:100%;background:#315bd6;width:0}.question{font-size:20px;line-height:1.6;margin:18px 0}.answerlist{display:grid;gap:9px;margin:16px 0}.answer{width:100%;text-align:left;background:#f8f9fc;color:#1b2940;border:1px solid #dce3ef;font-weight:500}.answer.selected{border:2px solid #315bd6;background:#edf2ff}.answer small{color:#77839a}.nav{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:18px 0}.nav button{padding:8px 0;background:#edf0f6;color:#47546b}.nav button.done{background:#dce8ff;color:#244ca8}.nav button.current{outline:2px solid #315bd6}.resultnum{font-size:34px;font-weight:850;letter-spacing:-1px}.reviewitem{border-top:1px solid #e8edf4;padding:16px 0}.good{color:#13764b}.bad{color:#b42318}.model{background:#f5f7fb;border-radius:10px;padding:12px;line-height:1.7;margin-top:8px;white-space:pre-wrap}.foot{padding:10px 2px 30px;color:#788398;font-size:12px}
+.progressbar{height:7px;background:#e8edf5;border-radius:9px;overflow:hidden;margin:14px 0}.progressbar span{display:block;height:100%;background:#315bd6;width:0}.question{font-size:20px;line-height:1.6;margin:18px 0}.answerlist{display:grid;gap:9px;margin:16px 0}.answer{width:100%;text-align:left;background:#f8f9fc;color:#1b2940;border:1px solid #dce3ef;font-weight:500}.answer.selected{border:2px solid #315bd6;background:#edf2ff}.answer small{color:#77839a}.nav{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:18px 0}.nav button{padding:8px 0;background:#edf0f6;color:#47546b}.nav button.done{background:#dce8ff;color:#244ca8}.nav button.current{outline:2px solid #315bd6}.resultnum{font-size:34px;font-weight:850;letter-spacing:-1px}.reviewitem{border-top:1px solid #e8edf4;padding:16px 0}.good{color:#13764b}.bad{color:#b42318}.model{background:#f5f7fb;border-radius:10px;padding:12px;line-height:1.7;margin-top:8px;white-space:pre-wrap}.shared-explanation{color:#c62828;background:#fff6f6;border-left:3px solid #d32f2f;padding:12px;border-radius:7px;margin-top:10px;line-height:1.75;white-space:pre-wrap}.explanation-editor{width:100%;color:#c62828;border:1px solid #efb2b2;background:#fffafa;line-height:1.7;margin-top:8px}.foot{padding:10px 2px 30px;color:#788398;font-size:12px}
 @media(max-width:560px){.panel{padding:16px}.nav{grid-template-columns:repeat(6,1fr)}select{width:100%}.question{font-size:18px}}
 </style></head>
 <body>
@@ -41,6 +41,11 @@ h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-heigh
 <script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script><script src="questions.js"></script><script>
 (()=> {
 const $=s=>document.querySelector(s);const bank=Array.isArray(window.QUESTION_BANK)?window.QUESTION_BANK:[];
+const cfg=window.CBT_CONFIG||{};
+const sharedClient=(window.supabase&&cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY)?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY):null;
+const keyCounts={};
+function questionHash(text){let h=2166136261;for(const c of String(text||"")){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+bank.forEach(q=>{const base="ch"+q.chapter+"-"+questionHash(q.question);keyCounts[base]=(keyCounts[base]||0)+1;q._key=base+"-"+keyCounts[base]});
 const canonical=v=>String(v??"").toLowerCase().replace(/\\([^)]*\\)/g,"").replace(/마크|마킹/g,"").replace(/[\\s\\p{P}]/gu,"");
 const distractors={
 "기능별 블록도":["전체 블록도","상세 블록도","회로도"],"전체 블록도":["기능별 블록도","상세 블록도","회로도"],"상세 블록도":["기능별 블록도","전체 블록도","회로도"],
@@ -98,7 +103,48 @@ if(Array.isArray(q.options)){q.options.forEach((o,i)=>{const b=document.createEl
 $("#nav").replaceChildren();qs.forEach((_,i)=>{const b=document.createElement("button");b.textContent=i+1;b.className=(answers[i]!==undefined&&answers[i]!==""?"done ":"")+(i===idx?"current":"");b.onclick=()=>{save();idx=i;render()};$("#nav").append(b)});$("#prev").disabled=idx===0;$("#next").disabled=idx===qs.length-1}
 function evaluate(q,a){if(q.type==="interview")return null;if(q.type==="short"){if(!a)return false;const accepted=q.accept||[];return accepted.some(x=>{const key=norm(x),given=norm(a);return key&&given===key})}return a===q.answer}
 function grade(){save();let auto=0,correct=0,interview=0;lastResults=qs.map((q,i)=>{const ok=evaluate(q,answers[i]);if(ok===null)interview++;else{auto++;if(ok)correct++}return {q,answer:answers[i],ok,index:i}});$("#exam").classList.add("hidden");$("#result").classList.remove("hidden");$("#score").textContent=auto?correct+" / "+auto+" 정답":"면접 연습 완료";$("#summary").textContent="자동 채점 "+auto+"문항 · 정답 "+correct+"문항 · 면접 자기평가 "+interview+"문항. 단답형은 등록된 정답 표현과 일치해야 정답 처리됩니다. 면접형은 모범답안과 핵심 키워드를 확인해 스스로 평가하세요.";if(auto){const pct=Math.round(correct/auto*100);$("#score").textContent=correct+" / "+auto+" ("+pct+"점)";}$("#reviewPanel").classList.add("hidden")}
-function showReview(wrong){const list=$("#reviewList");list.replaceChildren();const items=wrong?lastResults.filter(r=>r.ok===false):lastResults;$("#reviewTitle").textContent=wrong?"오답 및 미응답":"전체 문항 해설";if(!items.length){const p=document.createElement("p");p.textContent="해당 문항이 없습니다.";list.append(p)}items.forEach(r=>{const d=document.createElement("div");d.className="reviewitem";const title=document.createElement("b");title.textContent=(r.index+1)+". "+r.q.question;d.append(title);const status=document.createElement("p");status.className=r.ok===null?"muted":r.ok?"good":"bad";status.textContent=r.ok===null?"면접 자기평가":r.ok?"정답":"오답 또는 미응답";d.append(status);const yours=document.createElement("p");yours.textContent="내 답안: "+(typeof r.answer==="number"?r.q.options[r.answer]:r.answer||"미응답");d.append(yours);const model=document.createElement("div");model.className="model";model.textContent="정답 / 모범답안: "+(r.q.solution||r.q.answerText||(r.q.options&&r.q.options[r.q.answer])||"교재 해설 확인");d.append(model);if(r.q.explanation){const exp=document.createElement("p");exp.className="muted";exp.textContent="해설 / 평가 포인트: "+r.q.explanation;d.append(exp)}list.append(d)});$("#reviewPanel").classList.remove("hidden")}
+async function showReview(wrong){
+ const list=$("#reviewList");list.replaceChildren();
+ const items=wrong?lastResults.filter(r=>r.ok===false):lastResults;
+ $("#reviewTitle").textContent=wrong?"오답 및 미응답":"전체 문항 해설";
+ if(!items.length){const p=document.createElement("p");p.textContent="해당 문항이 없습니다.";list.append(p)}
+ let shared={};
+ if(sharedClient&&items.length){
+  const {data,error}=await sharedClient.from("cbt_explanations").select("question_key,explanation,updated_at").in("question_key",items.map(r=>r.q._key));
+  if(!error)(data||[]).forEach(row=>shared[row.question_key]=row);
+ }
+ items.forEach(r=>{
+  const d=document.createElement("div");d.className="reviewitem";
+  const title=document.createElement("b");title.textContent=(r.index+1)+". "+r.q.question;d.append(title);
+  const status=document.createElement("p");status.className=r.ok===null?"muted":r.ok?"good":"bad";status.textContent=r.ok===null?"면접 자기평가":r.ok?"정답":"오답 또는 미응답";d.append(status);
+  const yours=document.createElement("p");yours.textContent="내 답안: "+(typeof r.answer==="number"?r.q.options[r.answer]:r.answer||"미응답");d.append(yours);
+  const model=document.createElement("div");model.className="model";model.textContent="정답 / 모범답안: "+(r.q.solution||r.q.answerText||(r.q.options&&r.q.options[r.q.answer])||"교재 해설 확인");d.append(model);
+  const current=shared[r.q._key]?.explanation??r.q.explanation??"";
+  const exp=document.createElement("div");exp.className="shared-explanation";exp.textContent=current||"아직 등록된 해설이 없습니다.";d.append(exp);
+  const label=document.createElement("label");label.className="muted";label.textContent="공용 해설 수정 (저장하면 모든 회원에게 공개)";label.style.display="block";label.style.marginTop="12px";d.append(label);
+  const editor=document.createElement("textarea");editor.className="explanation-editor";editor.rows=4;editor.maxLength=10000;editor.value=current;editor.placeholder="교재 근거와 정확한 설명을 입력하세요.";d.append(editor);
+  const actions=document.createElement("div");actions.className="row";actions.style.marginTop="8px";
+  const saveButton=document.createElement("button");saveButton.type="button";saveButton.textContent="해설 저장";saveButton.onclick=async()=>{
+   if(!sharedClient){alert("해설 서버 연결을 확인할 수 없습니다.");return}
+   saveButton.disabled=true;saveButton.textContent="저장 중...";
+   try{
+    const {data:{user},error:userError}=await sharedClient.auth.getUser();
+    if(userError||!user)throw new Error("로그인 후 이용할 수 있습니다.");
+    const value=editor.value.trim();
+    if(!value)throw new Error("해설을 입력하세요.");
+    const {error}=await sharedClient.from("cbt_explanations").upsert({question_key:r.q._key,explanation:value,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"question_key"});
+    if(error)throw error;
+    exp.textContent=value;saveButton.textContent="저장 완료";
+   }catch(e){alert("해설 저장 실패: "+(e.message||String(e)));saveButton.textContent="해설 저장"}
+   finally{saveButton.disabled=false}
+  };
+  actions.append(saveButton);
+  const stamp=shared[r.q._key]?.updated_at;
+  if(stamp){const time=document.createElement("span");time.className="muted";time.textContent="마지막 수정: "+new Date(stamp).toLocaleString("ko-KR");actions.append(time)}
+  d.append(actions);list.append(d);
+ });
+ $("#reviewPanel").classList.remove("hidden")
+}
 $("#mode").onchange=()=>$("#chapterField").classList.toggle("hidden",$("#mode").value!=="chapter");$("#chapterField").classList.add("hidden");
 $("#start").onclick=start;$("#prev").onclick=()=>{save();idx--;render()};$("#next").onclick=()=>{save();idx++;render()};$("#finish").onclick=()=>{if(confirm("답안을 제출하고 채점할까요?"))grade()};$("#review").onclick=()=>showReview(false);$("#wrongOnly").onclick=()=>showReview(true);$("#again").onclick=()=>{qs=[];answers={};$("#result").classList.add("hidden");$("#home").classList.remove("hidden")};
 $("#shortAnswer").addEventListener("input",()=>{answers[idx]=$("#shortAnswer").value;});updateHome();$("#chapterField").classList.add("hidden");
