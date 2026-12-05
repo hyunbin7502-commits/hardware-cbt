@@ -423,6 +423,21 @@ window.QUESTION_BANK = [
     "chapter": 2,
     "type": "choice",
     "typeLabel": "객관식",
+    "question": "부품이 TOP 면에 실장되었을 때 TOP 면 부품 참조번호와 외곽선을 인쇄하는 거버 파일은?",
+    "options": [
+      "Silkscreen_Bottom.art",
+      "Copper_Top.art",
+      "Silkscreen_Top.art",
+      "Copper_Bottom.art"
+    ],
+    "answer": 2,
+    "solution": "Silkscreen_Top.art",
+    "explanation": "실크스크린은 부품 참조번호와 외곽선을 인쇄합니다. TOP 면은 Silkscreen_Top.art, BOTTOM 면은 Silkscreen_Bottom.art이며, Copper_Top.art와 Copper_Bottom.art는 각 면의 동박 배선 데이터입니다."
+  },
+  {
+    "chapter": 2,
+    "type": "choice",
+    "typeLabel": "객관식",
     "question": "회로에 사용되는 모든 부품의 목록을 나타내는 자재 명세서 약어는?",
     "options": [
       "Netlist",
@@ -448,21 +463,6 @@ window.QUESTION_BANK = [
     "answer": 3,
     "solution": "PCB",
     "explanation": "PCB는 Printed Circuit Board입니다."
-  },
-  {
-    "chapter": 3,
-    "type": "choice",
-    "typeLabel": "객관식",
-    "question": "회로 설계와 PCB Artwork 작업에 많은 라이브러리를 제공하는 도구는?",
-    "options": [
-      "PADS",
-      "OrCAD",
-      "ALTIUM",
-      "CSI"
-    ],
-    "answer": 2,
-    "solution": "ALTIUM",
-    "explanation": "교재는 ALTIUM의 장점으로 많은 라이브러리를 제시합니다."
   },
   {
     "chapter": 3,
