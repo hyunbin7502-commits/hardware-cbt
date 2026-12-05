@@ -89,15 +89,25 @@
           status.value=row.status;
           const save=document.createElement("button");save.type="button";save.textContent="상태 저장";
           save.onclick=async()=>{
-            save.disabled=true;
+            const targetStatus=status.value;
+            save.disabled=true;save.textContent="저장 중...";
             try{
-              const {data:updated,error}=await client.from("cbt_feedback").update({status:status.value}).eq("id",row.id).select("id,status").single();
+              const {data:updated,error}=await client.from("cbt_feedback").update({status:targetStatus}).eq("id",row.id).select("id,status").maybeSingle();
               if(error)throw error;
-              if(!updated||updated.status!==status.value)throw new Error("변경된 상태를 확인하지 못했습니다.");
-              if(status.value==="처리 완료"){item.remove();await loadFeedback()}
-              else save.textContent="저장 완료";
-            }catch(e){alert("메시지 상태 저장 실패: "+(e.message||String(e)));save.textContent="상태 저장"}
-            finally{save.disabled=false}
+              if(!updated)throw new Error("저장된 메시지를 찾지 못했습니다. 관리자 권한을 확인하세요.");
+              if(updated.status!==targetStatus)throw new Error("상태 저장 결과가 일치하지 않습니다.");
+              if(targetStatus==="처리 완료"){
+                item.remove();
+                await loadFeedback();
+              }else{
+                save.textContent="저장 완료";
+                status.value=updated.status;
+              }
+            }catch(e){
+              alert("메시지 상태 저장 실패: "+(e.message||String(e)));
+              save.textContent="상태 저장";
+              await loadFeedback();
+            }finally{save.disabled=false}
           };
           const del=document.createElement("button");del.type="button";del.className="secondary";del.textContent="메시지 삭제";
           del.onclick=async()=>{
