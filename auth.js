@@ -29,13 +29,14 @@
         p=document.createElement("section");
         p.id="adminPanel";
         p.className="panel";
+        p.style.display="block";p.style.visibility="visible";p.style.marginBottom="20px";
         p.innerHTML="<h2>관리자 · 회원 승인 관리</h2><p class='muted'>초대 신청한 회원을 여기서 승인하거나 반려할 수 있습니다.</p><div class='row' style='margin-bottom:12px'><button type='button' id='refreshMembers' class='secondary'>목록 새로고침</button></div><div id='pendingList'></div>";
         main.prepend(p);
       }
-      p.classList.remove("hidden");
+      p.classList.remove("hidden");p.style.display="block";p.style.visibility="visible";
       const {data,error}=await client.from("cbt_profiles").select("*").order("created_at",{ascending:true});
       const list=p.querySelector("#pendingList");
-      if(error){list.textContent="회원 목록을 불러오지 못했습니다: "+error.message;return}
+      if(error){list.textContent="회원 목록을 불러오지 못했습니다: "+error.message+" (관리자 권한/RLS 설정을 확인해야 합니다.)";return}
       list.replaceChildren();
       data.forEach(row=>{
         const item=document.createElement("div");item.className="reviewitem";
