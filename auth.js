@@ -91,14 +91,25 @@
           save.onclick=async()=>{
             save.disabled=true;
             try{
-              const {data:updated,error}=await client.from("cbt_feedback").update({status:status.value}).eq("id",row.id).select("id,status").maybeSingle();
-              if(error)throw error;if(!updated)throw new Error("상태가 변경되지 않았습니다.");
-              if(status.value==="처리 완료"){item.remove();if(!box.children.length)box.textContent="접수된 메시지가 없습니다."}
+              const {data:updated,error}=await client.from("cbt_feedback").update({status:status.value}).eq("id",row.id).select("id,status").single();
+              if(error)throw error;
+              if(!updated||updated.status!==status.value)throw new Error("변경된 상태를 확인하지 못했습니다.");
+              if(status.value==="처리 완료"){item.remove();await loadFeedback()}
               else save.textContent="저장 완료";
             }catch(e){alert("메시지 상태 저장 실패: "+(e.message||String(e)));save.textContent="상태 저장"}
             finally{save.disabled=false}
           };
-          controls.append(status,save);item.append(controls);box.append(item);
+          const del=document.createElement("button");del.type="button";del.className="secondary";del.textContent="메시지 삭제";
+          del.onclick=async()=>{
+            if(!confirm("이 메시지를 영구 삭제할까요?"))return;
+            del.disabled=true;
+            try{
+              const {data:removed,error}=await client.from("cbt_feedback").delete().eq("id",row.id).select("id").single();
+              if(error)throw error;if(!removed)throw new Error("삭제된 메시지를 확인하지 못했습니다.");
+              item.remove();if(!box.children.length)box.textContent="접수된 메시지가 없습니다.";
+            }catch(e){alert("메시지 삭제 실패: "+(e.message||String(e)));del.disabled=false}
+          };
+          controls.append(status,save,del);item.append(controls);box.append(item);
         });
       }
       const feedbackRefresh=p.querySelector("#refreshFeedback");if(feedbackRefresh)feedbackRefresh.onclick=loadFeedback;
