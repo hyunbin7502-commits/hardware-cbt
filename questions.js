@@ -101,6 +101,14 @@ window.QUESTION_BANK = [
   if(!Array.isArray(bank)) return;
   const clean=v=>String(v??"").trim();
   const answerOf=q=>clean((q.accept&&q.accept[0])||q.solution||q.answerText||"");
+  const optionAnswer=q=>{
+    const full=answerOf(q);
+    if(q.type==="interview"||q.originalType==="interview"){
+      const first=full.split(/(?<=[.!?。])\\s+/)[0];
+      return first.length>100?first.slice(0,97)+"…":first;
+    }
+    return full;
+  };
   const stableShuffle=(items,seed)=>{
     const a=[...items];let h=0;
     for(let i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))>>>0;
@@ -111,7 +119,8 @@ window.QUESTION_BANK = [
     .flatMap(q=>[...(q.accept||[]),q.solution,q.answerText])
     .map(clean).filter(v=>v&&v.length<=70);
   bank.forEach(q=>{
-    const correct=answerOf(q);
+    const fullCorrect=answerOf(q);
+    const correct=optionAnswer(q);
     if(!q.originalType) q.originalType=q.type;
     if(q.originalType!=="choice"){
       const seen=new Set([correct.toLocaleLowerCase()]);
@@ -142,6 +151,6 @@ window.QUESTION_BANK = [
       if(q.options?.length===4) q.type="choice";
       q.typeLabel="객관식";
     }
-    q.solution=correct||q.solution;
+    q.solution=fullCorrect||q.solution;
   });
 })();
