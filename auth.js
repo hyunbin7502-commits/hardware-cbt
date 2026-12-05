@@ -18,7 +18,7 @@
       if(error||!data){note("회원 정보 확인에 실패했습니다. 관리자에게 문의하세요.");await client.auth.signOut();return}
       if(data.status!=="approved"){const msg={pending:"가입 신청이 접수되었습니다. 관리자 승인 후 로그인할 수 있습니다.",rejected:"가입 신청이 반려되었습니다. 관리자에게 문의하세요.",blocked:"접근이 차단된 계정입니다."};note(msg[data.status]||"승인되지 않은 계정입니다.");await client.auth.signOut();return}
       root.classList.add("hidden");main.classList.remove("hidden");
-      const top=document.createElement("div");top.className="row";top.style.justifyContent="flex-end";top.style.marginBottom="12px";
+      const previousBar=main.querySelector("#sessionBar");if(previousBar)previousBar.remove();const top=document.createElement("div");top.id="sessionBar";top.className="row";top.style.justifyContent="flex-end";top.style.marginBottom="12px";
       const info=document.createElement("span");info.className="muted";info.textContent=(data.display_name||data.email)+" 로그인됨";top.append(info);
       const out=document.createElement("button");out.className="secondary";out.textContent="로그아웃";out.onclick=async()=>{await client.auth.signOut();location.reload()};top.append(out);main.prepend(top);
       if(data.role==="admin")admin();
