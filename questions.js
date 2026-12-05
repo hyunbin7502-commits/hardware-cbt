@@ -425,14 +425,14 @@ window.QUESTION_BANK = [
     "typeLabel": "객관식",
     "question": "부품이 TOP 면에 실장되었을 때 TOP 면 부품 참조번호와 외곽선을 인쇄하는 거버 파일은?",
     "options": [
-      "Silkscreen_Bottom.art",
-      "Copper_Top.art",
+      "TOP.art",
+      "Solermask_Bottom.art",
       "Silkscreen_Top.art",
-      "Copper_Bottom.art"
+      "Drill_Draw.art"
     ],
     "answer": 2,
     "solution": "Silkscreen_Top.art",
-    "explanation": "실크스크린은 부품 참조번호와 외곽선을 인쇄합니다. TOP 면은 Silkscreen_Top.art, BOTTOM 면은 Silkscreen_Bottom.art이며, Copper_Top.art와 Copper_Bottom.art는 각 면의 동박 배선 데이터입니다."
+    "explanation": "원본 교재 표기 기준입니다. TOP.art는 Top 면 동박(배선) 패턴, Solermask_Bottom.art는 Bottom 면 솔더마스크 코팅, Silkscreen_Top.art는 Top 면 부품 참조번호·외곽선 인쇄, Drill_Draw.art는 PCB 외곽라인과 드릴 위치·크기·개수 데이터입니다. 교재는 파일명을 TOP.art로 표기하며 Copper_Top.art라는 이름은 사용하지 않습니다."
   },
   {
     "chapter": 2,
