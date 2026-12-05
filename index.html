@@ -16,7 +16,7 @@ h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-heigh
 <header><h1>전자기기하드웨어개발 L3 CBT</h1><p>시험 모드 · 장별 학습 · 면접 서술형</p></header>
 <main>
 <section id="home" class="panel">
-<h2>학습 모드 선택</h2><p class="muted">시험 모드와 장별 학습은 지필 객관식, 면접 모드는 서술형으로 진행합니다.</p>
+<h2>학습 모드 선택</h2><p class="muted">시험 모드: 1~4장 지필 60문항 · 장별 학습: 1~6장 선택한 장 전체 · 면접 모드: 5~6장 서술형</p>
 <div class="field"><label for="mode">시험 모드</label><select id="mode"><option value="written">시험 모드 · 객관식</option><option value="chapter">장별 학습 · 객관식</option><option value="interview">면접 모드 · 서술형</option></select></div>
 <div class="field" id="chapterField"><label for="chapter">학습할 장</label><select id="chapter"><option value="1">1장 정보통신기기 사양결정</option><option value="2">2장 제품회로설계</option><option value="3">3장 정보통신기기 PCB 개발</option><option value="4">4장 타겟보드 제작</option><option value="5">5장 하드웨어 부품 선정</option><option value="6">6장 제품 자체인증 진행</option></select></div>
 <div class="stats"><span class="tag" id="bankCount">문제은행 확인 중</span><span class="tag">랜덤 출제</span><span class="tag">답안 임시 저장</span><span class="tag">오답 복습</span></div>
@@ -46,57 +46,14 @@ const sharedClient=(window.supabase&&cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY)?wi
 const keyCounts={};
 function questionHash(text){let h=2166136261;for(const c of String(text||"")){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
 bank.forEach(q=>{const base="ch"+q.chapter+"-"+questionHash(q.question);keyCounts[base]=(keyCounts[base]||0)+1;q._key=base+"-"+keyCounts[base]});
-const canonical=v=>String(v??"").toLowerCase().replace(/\\([^)]*\\)/g,"").replace(/마크|마킹/g,"").replace(/[\\s\\p{P}]/gu,"");
-const distractors={
-"기능별 블록도":["전체 블록도","상세 블록도","회로도"],"전체 블록도":["기능별 블록도","상세 블록도","회로도"],"상세 블록도":["기능별 블록도","전체 블록도","회로도"],
-"CE(CE 마킹)":["KC 마크","KS 마크","Q 마크"],"KC 마크":["CE 마크","KS 마크","Q 마크"],"KS 마크":["KC 마크","CE 마크","Q 마크"],"Q 마크":["KC 마크","KS 마크","CE 마크"],
-"PSpice":["OrCAD Capture","PCB Editor","Gerber Viewer"],"BOM(Bill of Material)":["Netlist","Gerber 파일","Drill 파일"],"BOM":["Netlist","Gerber 파일","Drill 파일"],"네트리스트(Netlist)":["BOM 파일","Gerber 파일","Drill 파일"],"Netlist(네트리스트)":["BOM 파일","Gerber 파일","Drill 파일"],
-"Off-Page Connector":["Hierarchical Port","Net Alias","Power Symbol"],"Footprint":["Symbol","Netlist","Gerber","BOM"],
-"ERC(Electric Rule Check)":["DRC","DFM","DFT"],"DRC(Design Rule Check)":["ERC","DFM","DFT"],"DRC":["ERC","DFM","DFT"],"Open Collector":["Open Drain","3-State","Push-Pull"],"3-State":["Open Collector","Open Drain","Push-Pull"],
-"PCB(Printed Circuit Board)":["PCBA","PBA","BOM"],"PCB":["PCBA","PBA","BOM"],"DFM(Design for Manufacturing)":["DFT","DFA","DRC"],"DFM(Design For Manufacture)":["DFT","DFA","DRC"],
-"Silkscreen_Top.art":["Drill_Draw.art","Soldermask_Top.art","Copper_Top.art"],"Drill_Draw.art":["Silkscreen_Top.art","Soldermask_Top.art","Copper_Top.art"],
-"페라이트 비드(Ferrite Bead)":["인덕터","커패시터","저항"],"도터보드(Daughter Board)":["메인보드","백플레인","전원보드"],
-"와이어하네스":["케이블하네스","플렉시블 케이블","리본 케이블"],"케이블하네스":["와이어하네스","플렉시블 케이블","리본 케이블"],
-"공통 모드 EMI":["차등 모드 EMI","방사 EMI","정전기 방전(ESD)"],"레지스턴스(Resistance)":["임피던스","리액턴스","어드미턴스"],
-"EMI":["EMS","EMC","ESD"],"EMS":["EMI","EMC","ESD"],"PTH(Plating Through Hole)":["NPTH","Via","Blind Via"],"NPTH(Non Plating Through Hole)":["PTH","Via","Blind Via"],
-"캐스텔레이티드 패드":["PTH","NPTH","비아(Via)"],"OSP":["HASL","ENIG","Hard Gold"],"ENIG":["HASL","OSP","Hard Gold"],
-"IPC-A-610":["IPC-A-620","IPC-2221","IPC-7351"],"IPC-A-620":["IPC-A-610","IPC-2221","IPC-7351"],"Side Overhang":["End Overhang","Heel Fillet","Toe Fillet"],
-"1.6㎜(1.6T)":["0.8㎜(0.8T)","1.0㎜(1.0T)","2.0㎜(2.0T)"],"약 35㎛":["약 17.5㎛","약 52㎛","약 70㎛"],"SMT(Surface Mount Technology)":["THT(Through Hole Technology)","DIP","BGA"],
-"0603":["0402","0805","1206"],"냉땜":["브리지","미납땜","맨하탄(톰스톤)"],"맨하탄(톰스톤) 현상":["냉땜","브리지","미납땜"],"플럭스(Flux)":["솔더 페이스트","솔더마스크","세척제"],
-"굵어진다":["가늘어진다","변하지 않는다","길어진다"],"논리 분석기(Logic Analyzer)":["오실로스코프","스펙트럼 분석기","신호 발생기"],
-"VOLTS/DIV":["TIME/DIV","TRIGGER LEVEL","SEC/DIV"],"단발(Single)":["Auto","Normal","Roll"],"UART":["SPI","I2C","CAN"],
-"Printed Circuit Board Assembly":["Printed Circuit Board Application","Printed Component Board Assembly","Printed Circuit Board Arrangement"],
-"오실로스코프":["스펙트럼 분석기","신호 발생기","논리 분석기"],"스펙트럼 분석기":["오실로스코프","신호 발생기","논리 분석기"],
-"FR-4":["FR-2","FR-3","CEM-1"],"솔더마스크(Soldermask)":["실크스크린","동박층","유전체층"],"글리치(Glitch) 현상":["채터링","바운스","오버슈트"]
-};
-const fallbackGroups=[
-["KC 마크","KS 마크","CE 마크","Q 마크"],
-["OrCAD Capture","PSpice","PCB Editor","Gerber Viewer"],
-["BOM","Netlist","Gerber","Drill 파일"],
-["ERC","DRC","DFM","DFT"],
-["PCB","PCBA","SMT","BOM"],
-["저항","커패시터","인덕터","다이오드"],
-["오실로스코프","스펙트럼 분석기","신호 발생기","논리 분석기"]
-];
-function buildOptions(q){
- const correct=String((q.accept&&q.accept[0])||q.solution||(q.options&&q.options[q.answer])||"").trim();
- const source=Array.isArray(q.options)?q.options:[];
- const pool=[...(distractors[correct]||[]),...source.filter(x=>canonical(x)!==canonical(correct)),...fallbackGroups.flat()];
- const out=[correct],seen=new Set([canonical(correct)]);
- for(const v of pool){const k=canonical(v);if(!v||!k||seen.has(k))continue;seen.add(k);out.push(v);if(out.length===4)break;}
- if(out.length!==4)return null;
- const shuffled=[...out];let seed=String(q.question||correct).split("").reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
- for(let i=shuffled.length-1;i>0;i--){seed=(seed*1664525+1013904223)>>>0;const j=seed%(i+1);[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
- q.options=shuffled;q.answer=shuffled.findIndex(v=>canonical(v)===canonical(correct));q.type="choice";q.typeLabel="객관식";
- return q.options;
-}
-bank.forEach(q=>{if(q.type!=="interview")buildOptions(q);});\nconst validBank=bank.filter(q=>q.type==="interview"||(Array.isArray(q.options)&&q.options.length===4&&q.options.every(v=>String(v??"").trim())&&new Set(q.options.map(canonical)).size===4&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4));bank.splice(0,bank.length,...validBank);window.QUESTION_BANK=bank;
+const canonical=v=>String(v??"").toLowerCase().replace(/마크|마킹/g,"").replace(/네트리스트|netlist/gi,"netlist").replace(/[\\s\\p{P}]/gu,"");
+const dedupeQuestions=list=>{const seen=new Set();return list.filter(q=>{const k=String(q.question||"").toLowerCase().replace(/[\\s\\p{P}]/gu,"");if(!k||seen.has(k))return false;seen.add(k);return true})};
 const names={1:"정보통신기기 사양결정",2:"제품회로설계",3:"정보통신기기 PCB 개발",4:"타겟보드 제작",5:"하드웨어 부품 선정",6:"제품 자체인증 진행"};
 let qs=[],answers={},idx=0,lastResults=[];
 const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
 const norm=s=>String(s??"").toLowerCase().replace(/\s+/g,"").replace(/[.,，。·()（）]/g,"");
-function updateHome(){const written=bank.filter(q=>q.type!=="interview").length;const interviews=bank.filter(q=>q.type==="interview").length;$("#bankCount").textContent="지필 "+written+"문항 · 면접 "+interviews+"문항";$("#notice").textContent="보기는 중복을 제거한 4개 선택지로 구성하며, 면접 문제는 면접 모드에서만 출제됩니다."}
-function start(){const mode=$("#mode").value;let pool=bank.filter(q=>mode==="interview"?q.type==="interview":q.type!=="interview");if(mode==="chapter")pool=pool.filter(q=>String(q.chapter)===$("#chapter").value);if(!pool.length){alert("선택한 모드에 등록된 문항이 없습니다.");return}qs=shuffle(pool);if(mode==="written")qs=qs.slice(0,60);answers={};idx=0;$("#home").classList.add("hidden");$("#result").classList.add("hidden");$("#exam").classList.remove("hidden");render()}
+function updateHome(){const written=bank.filter(q=>q.chapter>=1&&q.chapter<=4&&q.type==="choice").length;const interviews=bank.filter(q=>(q.chapter===5||q.chapter===6)&&q.type==="interview").length;$("#bankCount").textContent="지필 "+written+"문항 · 면접 "+interviews+"문항";$("#notice").textContent="시험 모드는 1~4장 지필 60문항, 장별 학습은 1~6장 선택 장 전체, 면접 모드는 5~6장 서술형만 출제합니다."}
+function start(){const mode=$("#mode").value;let pool;if(mode==="written"){pool=dedupeQuestions(bank.filter(q=>q.chapter>=1&&q.chapter<=4&&q.type==="choice"));if(pool.length<60){alert("시험 모드에는 중복 없는 지필 문제가 60개 필요합니다. 현재 "+pool.length+"개입니다.");return}qs=shuffle(pool).slice(0,60)}else if(mode==="interview"){pool=dedupeQuestions(bank.filter(q=>(q.chapter===5||q.chapter===6)&&q.type==="interview"));if(!pool.length){alert("5~6장 면접 문제가 없습니다.");return}qs=shuffle(pool)}else{pool=dedupeQuestions(bank.filter(q=>String(q.chapter)===$("#chapter").value));if(!pool.length){alert("선택한 장에 등록된 문제가 없습니다.");return}qs=shuffle(pool)}answers={};idx=0;$("#home").classList.add("hidden");$("#result").classList.add("hidden");$("#exam").classList.remove("hidden");render()}
 function save(){const q=qs[idx];if(q&&q.type==="interview")answers[idx]=$("#shortAnswer").value.trim()}
 function render(){const q=qs[idx];$("#progress").textContent=(idx+1)+" / "+qs.length;$("#bar").style.width=((idx+1)/qs.length*100)+"%";$("#chapterLabel").textContent=q.chapter+"장 · "+(q.typeLabel||q.type);$("#qtext").textContent=q.question;$("#answers").replaceChildren();const isText=q.type==="interview";$("#shortWrap").classList.toggle("hidden",!isText);$("#answers").classList.toggle("hidden",isText);$("#interviewHint").classList.toggle("hidden",!isText);$("#shortAnswer").value=answers[idx]||"";
 if(Array.isArray(q.options)){q.options.forEach((o,i)=>{const b=document.createElement("button");b.className="answer"+(answers[idx]===i?" selected":"");b.textContent=(i+1)+". "+o;b.onclick=()=>{answers[idx]=i;render()};$("#answers").append(b)})}
