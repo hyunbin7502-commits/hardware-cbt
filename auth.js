@@ -1,0 +1,47 @@
+(()=> {
+  const cfg=window.CBT_CONFIG||{};
+  const valid=cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&!cfg.SUPABASE_URL.includes("YOUR-PROJECT")&&!cfg.SUPABASE_ANON_KEY.includes("YOUR_");
+  const main=document.querySelector("main");
+  if(!main)return;
+  main.classList.add("hidden");
+  const root=document.createElement("main");root.id="authRoot";root.style.maxWidth="680px";
+  root.innerHTML='<section class="panel"><h2>회원 로그인</h2><p class="muted">초대 신청 후 관리자의 승인을 받아야 CBT에 입장할 수 있습니다.</p><div id="authNotice" class="muted"></div><div class="field"><label>이메일</label><input id="authEmail" type="email" autocomplete="email" placeholder="이메일 주소"></div><div class="field"><label>비밀번호</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="비밀번호 (8자 이상)"></div><div class="field" id="nameField"><label>이름</label><input id="authName" placeholder="이름 또는 별칭"></div><div class="row"><button id="signIn">로그인</button><button class="secondary" id="signUp">초대 신청</button></div><div id="adminPanel" class="hidden"><hr><h2>회원 승인 관리</h2><div id="pendingList"></div></div><div class="row" style="margin-top:18px"><button class="secondary hidden" id="signOut">로그아웃</button></div></section>';
+  document.body.insertBefore(root,main);
+  const note=(s)=>document.querySelector("#authNotice").textContent=s;
+  if(!valid){note("인증 서버 설정이 필요합니다. 저장소의 config.js에 Supabase Project URL과 anon public key를 입력하고, supabase/schema.sql을 Supabase SQL Editor에서 실행해야 승인·로그인이 작동합니다. 현재 CBT는 설정 전까지 잠금 상태입니다.");return;}
+  const load=()=>new Promise((resolve,reject)=>{if(window.supabase){resolve();return}const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";sc.onload=resolve;sc.onerror=reject;document.head.append(sc)});
+  load().then(async()=>{
+    const client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+    const $=s=>root.querySelector(s);
+    async function enter(user){
+      const {data,error}=await client.from("cbt_profiles").select("*").eq("user_id",user.id).single();
+      if(error||!data){note("회원 정보 확인에 실패했습니다. 관리자에게 문의하세요.");await client.auth.signOut();return}
+      if(data.status!=="approved"){const msg={pending:"가입 신청이 접수되었습니다. 관리자 승인 후 로그인할 수 있습니다.",rejected:"가입 신청이 반려되었습니다. 관리자에게 문의하세요.",blocked:"접근이 차단된 계정입니다."};note(msg[data.status]||"승인되지 않은 계정입니다.");await client.auth.signOut();return}
+      root.classList.add("hidden");main.classList.remove("hidden");
+      const top=document.createElement("div");top.className="row";top.style.justifyContent="flex-end";top.style.marginBottom="12px";
+      const info=document.createElement("span");info.className="muted";info.textContent=(data.display_name||data.email)+" 로그인됨";top.append(info);
+      const out=document.createElement("button");out.className="secondary";out.textContent="로그아웃";out.onclick=async()=>{await client.auth.signOut();location.reload()};top.append(out);main.prepend(top);
+      if(data.role==="admin")admin();
+    }
+    async function admin(){
+      const p=$("#adminPanel");p.classList.remove("hidden");
+      const {data,error}=await client.from("cbt_profiles").select("*").order("created_at",{ascending:true});
+      if(error){$("#pendingList").textContent="회원 목록을 불러오지 못했습니다.";return}
+      const list=$("#pendingList");list.replaceChildren();
+      data.forEach(row=>{
+        const item=document.createElement("div");item.className="reviewitem";
+        const label=document.createElement("b");label.textContent=(row.display_name||"(이름 없음)")+" · "+row.email+" · "+row.status;item.append(label);
+        if(row.role!=="admin"){
+          const controls=document.createElement("div");controls.className="row";controls.style.marginTop="8px";
+          [["approved","승인"],["rejected","반려"],["blocked","차단"],["pending","승인 취소"]].forEach(([status,text])=>{const b=document.createElement("button");b.className=status==="approved"?"":"secondary";b.textContent=text;b.onclick=async()=>{const {error}=await client.from("cbt_profiles").update({status,updated_at:new Date().toISOString()}).eq("user_id",row.user_id);if(error)alert("변경 실패: "+error.message);else admin()};controls.append(b)});
+          item.append(controls);
+        }list.append(item);
+      });
+    }
+    $("#signIn").onclick=async()=>{const {data,error}=await client.auth.signInWithPassword({email:$("#authEmail").value.trim(),password:$("#authPassword").value});if(error){note("로그인 실패: "+error.message);return}await enter(data.user)};
+    $("#signUp").onclick=async()=>{const email=$("#authEmail").value.trim(),password=$("#authPassword").value,name=$("#authName").value.trim();if(!email||password.length<8||!name){note("이메일, 이름, 8자 이상의 비밀번호를 입력하세요.");return}const {error}=await client.auth.signUp({email,password,options:{data:{display_name:name}}});note(error?"신청 실패: "+error.message:"가입 신청이 접수되었습니다. 이메일 인증이 필요한 경우 인증 후 관리자 승인을 기다려 주세요.")};
+    $("#signOut").onclick=async()=>{await client.auth.signOut();location.reload()};
+    const {data:{session}}=await client.auth.getSession();if(session?.user)await enter(session.user);
+    client.auth.onAuthStateChange(async(event,session)=>{if(event==="SIGNED_IN"&&session?.user)await enter(session.user)});
+  }).catch(()=>note("인증 모듈을 불러오지 못했습니다. 인터넷 연결을 확인하세요."));
+})();
