@@ -74,7 +74,7 @@
       if(!data.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="아직 신청한 회원이 없습니다.";list.append(empty);}
       async function loadFeedback(){
         const box=p.querySelector("#adminFeedbackList");box.textContent="메시지를 불러오는 중...";
-        const {data:messages,error:feedbackError}=await client.from("cbt_feedback").select("id,user_id,email,category,subject,message,status,created_at").order("created_at",{ascending:false}).limit(200);
+        const {data:messages,error:feedbackError}=await client.from("cbt_feedback").select("id,user_id,email,category,subject,message,status,created_at").neq("status","처리 완료").order("created_at",{ascending:false}).limit(200);
         if(feedbackError){box.textContent="메시지를 불러오지 못했습니다: "+feedbackError.message;return}
         box.replaceChildren();
         if(!messages?.length){box.textContent="접수된 메시지가 없습니다.";return}
@@ -93,7 +93,8 @@
             try{
               const {data:updated,error}=await client.from("cbt_feedback").update({status:status.value}).eq("id",row.id).select("id,status").maybeSingle();
               if(error)throw error;if(!updated)throw new Error("상태가 변경되지 않았습니다.");
-              save.textContent="저장 완료";
+              if(status.value==="처리 완료"){item.remove();if(!box.children.length)box.textContent="접수된 메시지가 없습니다."}
+              else save.textContent="저장 완료";
             }catch(e){alert("메시지 상태 저장 실패: "+(e.message||String(e)));save.textContent="상태 저장"}
             finally{save.disabled=false}
           };
