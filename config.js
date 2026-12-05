@@ -1,6 +1,5 @@
-// Supabase 프로젝트 생성 후 아래 두 값만 입력하세요.
-// Project Settings → API → Project URL / anon public key
+// Supabase public configuration. Publishable keys are intended for browser use.
 window.CBT_CONFIG = {
-  SUPABASE_URL: "https://YOUR-PROJECT.supabase.co",
-  SUPABASE_ANON_KEY: "YOUR_SUPABASE_ANON_PUBLIC_KEY"
+  SUPABASE_URL: "https://ofmhjukyuitmselrkcco.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_hFZIVq9Lsp_LiejULw_cQQ_fccwuX-Y"
 };
