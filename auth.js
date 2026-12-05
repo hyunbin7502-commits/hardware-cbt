@@ -30,7 +30,7 @@
         p.id="adminPanel";
         p.className="panel";
         p.style.display="block";p.style.visibility="visible";p.style.marginBottom="20px";
-        p.innerHTML="<h2>관리자 · 회원 승인 관리</h2><p class='muted'>초대 신청한 회원을 여기서 승인하거나 반려할 수 있습니다.</p><div class='row' style='margin-bottom:12px'><button type='button' id='refreshMembers' class='secondary'>목록 새로고침</button></div><div id='pendingList'></div>";
+        p.innerHTML="<h2>관리자 · 회원 승인 관리</h2><p class='muted'>초대 신청한 회원을 여기서 승인하거나 반려할 수 있습니다.</p><div class='row' style='margin-bottom:12px'><button type='button' id='refreshMembers' class='secondary'>목록 새로고침</button></div><div id='pendingList'></div><hr style='border:0;border-top:1px solid #e5eaf2;margin:24px 0'><h2>회원 메시지함</h2><p class='muted'>회원들이 보낸 문제 오류·정답 및 해설 수정·기능 제안입니다.</p><div class='row' style='margin-bottom:12px'><button type='button' id='refreshFeedback' class='secondary'>메시지 새로고침</button></div><div id='adminFeedbackList'></div>";
         main.prepend(p);
       }
       p.classList.remove("hidden");p.style.display="block";p.style.visibility="visible";
@@ -72,6 +72,36 @@
       const refresh=p.querySelector("#refreshMembers");
       if(refresh) refresh.onclick=admin;
       if(!data.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="아직 신청한 회원이 없습니다.";list.append(empty);}
+      async function loadFeedback(){
+        const box=p.querySelector("#adminFeedbackList");box.textContent="메시지를 불러오는 중...";
+        const {data:messages,error:feedbackError}=await client.from("cbt_feedback").select("id,user_id,email,category,subject,message,status,created_at").order("created_at",{ascending:false}).limit(200);
+        if(feedbackError){box.textContent="메시지를 불러오지 못했습니다: "+feedbackError.message;return}
+        box.replaceChildren();
+        if(!messages?.length){box.textContent="접수된 메시지가 없습니다.";return}
+        messages.forEach(row=>{
+          const item=document.createElement("div");item.className="reviewitem";
+          const title=document.createElement("b");title.textContent="["+row.category+"] "+(row.subject||"제목 없음");item.append(title);
+          const sender=document.createElement("p");sender.className="muted";sender.textContent=(row.email||"이메일 없음")+" · "+new Date(row.created_at).toLocaleString("ko-KR");item.append(sender);
+          const body=document.createElement("p");body.style.whiteSpace="pre-wrap";body.textContent=row.message;item.append(body);
+          const controls=document.createElement("div");controls.className="row";
+          const status=document.createElement("select");
+          ["접수","확인 중","처리 완료"].forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;status.append(option)});
+          status.value=row.status;
+          const save=document.createElement("button");save.type="button";save.textContent="상태 저장";
+          save.onclick=async()=>{
+            save.disabled=true;
+            try{
+              const {data:updated,error}=await client.from("cbt_feedback").update({status:status.value}).eq("id",row.id).select("id,status").maybeSingle();
+              if(error)throw error;if(!updated)throw new Error("상태가 변경되지 않았습니다.");
+              save.textContent="저장 완료";
+            }catch(e){alert("메시지 상태 저장 실패: "+(e.message||String(e)));save.textContent="상태 저장"}
+            finally{save.disabled=false}
+          };
+          controls.append(status,save);item.append(controls);box.append(item);
+        });
+      }
+      const feedbackRefresh=p.querySelector("#refreshFeedback");if(feedbackRefresh)feedbackRefresh.onclick=loadFeedback;
+      await loadFeedback();
     }
     $("#signIn").onclick=async()=>{const {data,error}=await client.auth.signInWithPassword({email:$("#authEmail").value.trim(),password:$("#authPassword").value});if(error){note("로그인 실패: "+error.message);return}await enter(data.user)};
     $("#signUp").onclick=async()=>{const email=$("#authEmail").value.trim(),password=$("#authPassword").value,name=$("#authName").value.trim();if(!email||password.length<8||!name){note("이메일, 이름, 8자 이상의 비밀번호를 입력하세요.");return}const {error}=await client.auth.signUp({email,password,options:{data:{display_name:name}}});note(error?"신청 실패: "+error.message:"가입 신청이 접수되었습니다. 이메일 인증이 필요한 경우 인증 후 관리자 승인을 기다려 주세요.")};
