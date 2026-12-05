@@ -43,7 +43,29 @@
         const label=document.createElement("b");label.textContent=(row.display_name||"(이름 없음)")+" · "+row.email+" · "+row.status;item.append(label);
         if(row.role!=="admin"){
           const controls=document.createElement("div");controls.className="row";controls.style.marginTop="8px";
-          [["approved","승인"],["rejected","반려"],["blocked","차단"],["pending","승인 취소"]].forEach(([status,text])=>{const b=document.createElement("button");b.className=status==="approved"?"":"secondary";b.textContent=text;b.onclick=async()=>{const {error}=await client.from("cbt_profiles").update({status,updated_at:new Date().toISOString()}).eq("user_id",row.user_id);if(error)alert("변경 실패: "+error.message);else admin()};controls.append(b)});
+          [["approved","승인"],["rejected","반려"],["blocked","차단"],["pending","승인 취소"]].forEach(([status,text])=>{
+            const b=document.createElement("button");
+            b.type="button";b.className=status==="approved"?"":"secondary";b.textContent=text;
+            b.onclick=async()=>{
+              if(!confirm((row.email||"이 회원")+" 계정을 "+text+" 처리할까요?"))return;
+              b.disabled=true;b.textContent="처리 중...";
+              try{
+                const {data:{user},error:authError}=await client.auth.getUser();
+                if(authError||!user)throw new Error("관리자 로그인 세션이 없습니다. 다시 로그인해 주세요.");
+                const {data:updated,error}=await client.from("cbt_profiles")
+                  .update({status,updated_at:new Date().toISOString()})
+                  .eq("user_id",row.user_id).select("user_id,status").maybeSingle();
+                if(error)throw error;
+                if(!updated)throw new Error("변경된 회원이 없습니다. 관리자 권한 또는 RLS 정책을 확인하세요.");
+                alert((row.email||"회원")+" 상태가 "+status+"로 변경됐습니다.");
+                await admin();
+              }catch(err){
+                alert("승인 처리 실패: "+(err?.message||String(err)));
+                b.disabled=false;b.textContent=text;
+              }
+            };
+            controls.append(b);
+          });
           item.append(controls);
         }list.append(item);
       });
