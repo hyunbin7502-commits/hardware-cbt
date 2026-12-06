@@ -29,13 +29,24 @@ h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-heigh
 <div class="field"><label for="feedbackMessage">내용</label><textarea id="feedbackMessage" rows="5" maxlength="5000" placeholder="문제가 있는 부분과 올바른 내용 등을 자세히 적어주세요."></textarea></div>
 <div class="row"><button type="button" id="sendFeedback">메시지 보내기</button><span id="feedbackNotice" class="muted" aria-live="polite"></span></div>
 
+<div class="reviewitem" id="communityQuestionPanel" style="margin-top:22px">
+<h2>회원 문제은행</h2><p class="muted">회원이 등록한 문제는 모든 회원의 문제은행에 공유됩니다. 본인이 등록한 문제만 수정·삭제할 수 있습니다.</p>
+<div class="field"><label>장 선택</label><select id="cqChapter"><option value="1">1장 정보통신기기 사양결정</option><option value="2">2장 제품회로설계</option><option value="3">3장 정보통신기기 PCB 개발</option><option value="4">4장 타겟보드 제작</option><option value="5">5장 하드웨어 부품 선정</option><option value="6">6장 제품 자체인증 진행</option></select></div>
+<div class="field"><label>문제 유형</label><select id="cqMode"><option value="written">객관식 (4지선다)</option><option value="interview">면접 서술형</option></select></div>
+<div class="field"><label>문제 내용</label><textarea id="cqQuestion" rows="3" maxlength="2000"></textarea></div>
+<div id="cqChoiceFields"><div class="field"><label>보기 1~4</label><input id="cqOpt0" placeholder="보기 1"><input id="cqOpt1" placeholder="보기 2"><input id="cqOpt2" placeholder="보기 3"><input id="cqOpt3" placeholder="보기 4"></div><div class="field"><label>정답 번호</label><select id="cqAnswer"><option value="0">1번</option><option value="1">2번</option><option value="2">3번</option><option value="3">4번</option></select></div></div>
+<div id="cqInterviewFields" class="hidden"><div class="field"><label>모범답안</label><textarea id="cqAnswerText" rows="4" maxlength="5000"></textarea></div></div>
+<div class="field"><label>해설</label><textarea id="cqExplanation" rows="3" maxlength="5000"></textarea></div>
+<div class="field"><label>문제 이미지 (선택, JPG/PNG/WebP 5MB 이하)</label><input id="cqImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="cqPreview" class="hidden" alt="문제 이미지 미리보기" style="max-width:100%;max-height:240px"></div>
+<div class="row"><button type="button" id="cqSave">문제 등록</button><button type="button" class="secondary" id="cqCancel">초기화</button><span id="cqNotice" class="muted"></span></div><h3>내가 등록한 문제</h3><div id="cqMine"></div>
+</div>
 </div>
 </section>
 <section id="exam" class="hidden">
 <div class="panel">
 <div class="row" style="justify-content:space-between"><span class="tag" id="progress"></span><span class="muted" id="chapterLabel"></span></div>
 <div class="progressbar"><span id="bar"></span></div>
-<div class="question" id="qtext"></div><div id="answers" class="answerlist"></div>
+<div class="question" id="qtext"></div><img id="questionImage" class="hidden" alt="문제 이미지" style="max-width:100%;max-height:360px;object-fit:contain;margin:12px 0"><div id="answers" class="answerlist"></div>
 <div id="shortWrap" class="hidden"><textarea id="shortAnswer" rows="6" style="width:100%" placeholder="답안을 서술하세요"></textarea></div>
 <div id="interviewHint" class="hidden muted">답변을 작성한 뒤 제출하세요. 면접형은 자동 정답 판정하지 않고 모범답안과 채점 포인트를 보고 스스로 평가합니다.</div>
 <div class="row" style="justify-content:space-between;margin-top:18px"><button class="secondary" id="prev">이전</button><div class="row"><button class="secondary" id="next">다음</button><button id="finish">제출하기</button></div></div>
@@ -64,7 +75,7 @@ const norm=s=>String(s??"").toLowerCase().replace(/\s+/g,"").replace(/[.,，。�
 function updateHome(){const written=bank.filter(q=>q.chapter>=1&&q.chapter<=4&&q.type==="choice").length;const interviews=bank.filter(q=>(q.chapter===5||q.chapter===6)&&q.type==="interview").length;$("#bankCount").textContent="지필 "+written+"문항 · 면접 "+interviews+"문항";$("#notice").textContent="시험 모드는 1~4장 지필 60문항, 장별 학습은 1~6장 선택 장 전체, 면접 모드는 5~6장 서술형만 출제합니다."}
 function start(){const mode=$("#mode").value;let pool;if(mode==="written"){pool=dedupeQuestions(bank.filter(q=>q.chapter>=1&&q.chapter<=4&&q.type==="choice"));if(pool.length<60){alert("시험 모드에는 중복 없는 지필 문제가 60개 필요합니다. 현재 "+pool.length+"개입니다.");return}qs=shuffle(pool).slice(0,60)}else if(mode==="interview"){pool=dedupeQuestions(bank.filter(q=>(q.chapter===5||q.chapter===6)&&q.type==="interview"));if(!pool.length){alert("5~6장 면접 문제가 없습니다.");return}qs=shuffle(pool)}else{pool=dedupeQuestions(bank.filter(q=>String(q.chapter)===$("#chapter").value));if(!pool.length){alert("선택한 장에 등록된 문제가 없습니다.");return}qs=shuffle(pool)}answers={};idx=0;$("#home").classList.add("hidden");$("#result").classList.add("hidden");$("#exam").classList.remove("hidden");render()}
 function save(){const q=qs[idx];if(q&&q.type==="interview")answers[idx]=$("#shortAnswer").value.trim()}
-function render(){const q=qs[idx];$("#progress").textContent=(idx+1)+" / "+qs.length;$("#bar").style.width=((idx+1)/qs.length*100)+"%";$("#chapterLabel").textContent=q.chapter+"장 · "+(q.typeLabel||q.type);$("#qtext").textContent=q.question;$("#answers").replaceChildren();const isText=q.type==="interview";$("#shortWrap").classList.toggle("hidden",!isText);$("#answers").classList.toggle("hidden",isText);$("#interviewHint").classList.toggle("hidden",!isText);$("#shortAnswer").value=answers[idx]||"";
+function render(){const q=qs[idx];$("#progress").textContent=(idx+1)+" / "+qs.length;$("#bar").style.width=((idx+1)/qs.length*100)+"%";$("#chapterLabel").textContent=q.chapter+"장 · "+(q.typeLabel||q.type);$("#qtext").textContent=q.question;const qi=$("#questionImage");if(qi){if(q.image_url){qi.src=q.image_url;qi.classList.remove("hidden")}else{qi.removeAttribute("src");qi.classList.add("hidden")}}$("#answers").replaceChildren();const isText=q.type==="interview";$("#shortWrap").classList.toggle("hidden",!isText);$("#answers").classList.toggle("hidden",isText);$("#interviewHint").classList.toggle("hidden",!isText);$("#shortAnswer").value=answers[idx]||"";
 if(Array.isArray(q.options)){q.options.forEach((o,i)=>{const b=document.createElement("button");b.className="answer"+(answers[idx]===i?" selected":"");b.textContent=(i+1)+". "+o;b.onclick=()=>{answers[idx]=i;render()};$("#answers").append(b)})}
 $("#nav").replaceChildren();qs.forEach((_,i)=>{const b=document.createElement("button");b.textContent=i+1;b.className=(answers[i]!==undefined&&answers[i]!==""?"done ":"")+(i===idx?"current":"");b.onclick=()=>{save();idx=i;render()};$("#nav").append(b)});$("#prev").disabled=idx===0;$("#next").disabled=idx===qs.length-1}
 function evaluate(q,a){if(q.type==="interview")return null;if(q.type==="short"){if(!a)return false;const accepted=q.accept||[];return accepted.some(x=>{const key=norm(x),given=norm(a);return key&&given===key})}return a===q.answer}
@@ -130,6 +141,41 @@ $("#sendFeedback").onclick=async()=>{
  }catch(e){notice.textContent="전송 실패: "+(e.message||String(e))}
  finally{button.disabled=false}
 };
+
+let editingQuestionId=null;
+async function loadCommunityQuestions(){
+ if(!sharedClient)return;
+ const {data,error}=await sharedClient.from("cbt_user_questions").select("*").order("created_at",{ascending:true});
+ if(error){$("#cqNotice").textContent="공유 문제 불러오기 실패: "+error.message;return}
+ const contributed=(data||[]).map(r=>({id:r.id,user_id:r.user_id,chapter:Number(r.chapter),type:r.mode==="interview"?"interview":"choice",typeLabel:"회원 등록",question:r.question,options:r.options||[],answer:r.answer,answerText:r.answer_text,solution:r.answer_text,explanation:r.explanation||"",image_url:r.image_url,_key:"community-"+r.id,_community:true}));
+ bank.splice(0,bank.length,...bank.filter(q=>!q._community),...contributed);updateHome();renderMyCommunityQuestions(data||[]);
+}
+function renderMyCommunityQuestions(rows){
+ const box=$("#cqMine");box.replaceChildren();const mine=rows.filter(r=>r.user_id===window.__cbtUserId);
+ if(!mine.length){box.textContent="아직 등록한 문제가 없습니다.";return}
+ mine.forEach(r=>{const card=document.createElement("div");card.className="reviewitem";const title=document.createElement("b");title.textContent=r.chapter+"장 · "+r.question;card.append(title);
+ const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="수정";edit.onclick=()=>{$("#cqChapter").value=String(r.chapter);$("#cqMode").value=r.mode;$("#cqMode").dispatchEvent(new Event("change"));$("#cqQuestion").value=r.question;$("#cqExplanation").value=r.explanation||"";$("#cqAnswer").value=String(r.answer??0);$("#cqAnswerText").value=r.answer_text||"";(r.options||[]).forEach((v,n)=>$("#cqOpt"+n).value=v);editingQuestionId=r.id;$("#cqSave").textContent="수정 저장";window.scrollTo({top:$("#communityQuestionPanel").offsetTop,behavior:"smooth"})};
+ const del=document.createElement("button");del.type="button";del.className="secondary";del.textContent="삭제";del.onclick=async()=>{if(!confirm("이 문제를 삭제할까요?"))return;const {error}=await sharedClient.from("cbt_user_questions").delete().eq("id",r.id);if(error){alert(error.message);return}await loadCommunityQuestions()};card.append(edit,del);box.append(card)});
+}
+function resetCommunityForm(){editingQuestionId=null;$("#cqQuestion").value="";$("#cqExplanation").value="";$("#cqAnswerText").value="";$("#cqAnswer").value="0";for(let n=0;n<4;n++)$("#cqOpt"+n).value="";$("#cqImage").value="";$("#cqPreview").classList.add("hidden");$("#cqSave").textContent="문제 등록";$("#cqNotice").textContent=""}
+$("#cqMode").onchange=()=>{const interview=$("#cqMode").value==="interview";$("#cqChoiceFields").classList.toggle("hidden",interview);$("#cqInterviewFields").classList.toggle("hidden",!interview);if(interview&&Number($("#cqChapter").value)<5)$("#cqChapter").value="5";if(!interview&&Number($("#cqChapter").value)>4)$("#cqChapter").value="1"};
+$("#cqCancel").onclick=resetCommunityForm;
+$("#cqImage").onchange=()=>{const file=$("#cqImage").files[0];if(file){$("#cqPreview").src=URL.createObjectURL(file);$("#cqPreview").classList.remove("hidden")}};
+$("#cqSave").onclick=async()=>{
+ const notice=$("#cqNotice"),button=$("#cqSave");if(!sharedClient){notice.textContent="서버 연결 오류";return}
+ const {data:{user},error:userError}=await sharedClient.auth.getUser();if(userError||!user){notice.textContent="로그인 후 이용할 수 있습니다.";return}
+ const mode=$("#cqMode").value,question=$("#cqQuestion").value.trim(),chapter=Number($("#cqChapter").value);if(question.length<5){notice.textContent="문제를 5자 이상 입력해주세요.";return}
+ let options=[],answer=null,answer_text=null;
+ if(mode==="written"){options=[0,1,2,3].map(n=>$("#cqOpt"+n).value.trim());if(options.some(x=>!x)||new Set(options.map(x=>x.toLowerCase())).size!==4){notice.textContent="보기 4개를 중복 없이 입력해주세요.";return}answer=Number($("#cqAnswer").value);if(chapter>4){notice.textContent="객관식은 1~4장만 가능합니다.";return}}
+ else{answer_text=$("#cqAnswerText").value.trim();if(!answer_text||chapter<5){notice.textContent="면접 문제는 5~6장과 모범답안이 필요합니다.";return}}
+ button.disabled=true;notice.textContent="저장 중...";
+ try{let image_url=null;const file=$("#cqImage").files[0];if(file){if(file.size>5242880||!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("이미지는 JPG/PNG/WebP 5MB 이하만 가능합니다.");const path=user.id+"/"+crypto.randomUUID()+"."+file.type.split("/")[1];const {error:up}=await sharedClient.storage.from("cbt-question-images").upload(path,file,{contentType:file.type});if(up)throw up;image_url=sharedClient.storage.from("cbt-question-images").getPublicUrl(path).data.publicUrl}
+ const payload={user_id:user.id,chapter,mode,question,options,answer,answer_text,explanation:$("#cqExplanation").value.trim(),image_url};
+ const query=editingQuestionId?sharedClient.from("cbt_user_questions").update(payload).eq("id",editingQuestionId):sharedClient.from("cbt_user_questions").insert(payload);const {error}=await query;if(error)throw error;
+ notice.textContent="문제가 전체 회원에게 공유되었습니다.";resetCommunityForm();await loadCommunityQuestions();
+ }catch(e){notice.textContent="저장 실패: "+(e.message||String(e))}finally{button.disabled=false}
+};
+window.__cbtUserId=null;if(sharedClient)sharedClient.auth.getUser().then(({data})=>{window.__cbtUserId=data.user?.id||null;loadCommunityQuestions()});
 updateHome();$("#chapterField").classList.add("hidden");
 })();
 </script></body></html>
