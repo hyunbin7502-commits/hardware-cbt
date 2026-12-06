@@ -24,7 +24,7 @@ h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-heigh
 <div class="reviewitem" style="margin-top:22px"><h2>회원 도구</h2><p class="muted">원하는 기능을 선택해 별도 화면에서 이용할 수 있습니다. 두 기능은 같은 회원 계정과 공용 데이터베이스를 사용합니다.</p><div class="tool-grid"><button type="button" class="tool-tile secondary" id="openFeedback"><span class="tool-icon">✉️</span><strong>문제점 · 수정사항 보내기</strong><small>오류 신고와 개선 요청 전달</small></button><button type="button" class="tool-tile secondary" id="openQuestionBank"><span class="tool-icon">📝</span><strong>문제 만들기 · 문제은행</strong><small>문제 등록, 장별 조회, 공동 수정</small></button></div></div>
 
 </section>
-<section id="feedbackPage" class="panel hidden"><div class="row"><button type="button" class="secondary toolBack">← 학습 화면</button></div><h2>문제점 · 수정사항 보내기</h2>
+<section id="feedbackPage" class="panel hidden"><div class="row"><button type="button" class="secondary toolBack">← 이전 화면</button></div><h2>문제점 · 수정사항 보내기</h2>
 <p class="muted">문제 오류, 정답·해설 수정, 보기 수정, 기능 제안 등을 보내주세요. 접수 내용은 관리자에게 전달됩니다.</p>
 <div class="field"><label for="feedbackCategory">문의 종류</label><select id="feedbackCategory"><option>문제 오류</option><option>정답·해설 수정</option><option>보기 수정</option><option>기능 개선 제안</option><option>기타 문의</option></select></div>
 <div class="field"><label for="feedbackSubject">제목</label><input id="feedbackSubject" maxlength="120" placeholder="예: 2장 3번 보기 오류"></div>
@@ -32,7 +32,7 @@ h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-heigh
 <div class="row"><button type="button" id="sendFeedback">메시지 보내기</button><span id="feedbackNotice" class="muted" aria-live="polite"></span></div>
 </section>
 <section id="questionBankPage" class="panel hidden">
-<div class="row"><button type="button" class="secondary toolBack">← 학습 화면</button></div>
+<div class="row"><button type="button" class="secondary toolBack">← 이전 화면</button></div>
 <div id="communityQuestionPanel">
 <h2>회원 문제은행</h2><p class="muted">회원이 등록한 문제는 모든 회원에게 공유됩니다. 승인된 회원은 모든 회원의 문제를 함께 출제·수정·삭제할 수 있습니다.</p>
 <div class="field"><label>장 선택</label><select id="cqChapter"><option value="1">1장 정보통신기기 사양결정</option><option value="2">2장 제품회로설계</option><option value="3">3장 정보통신기기 PCB 개발</option><option value="4">4장 타겟보드 제작</option><option value="5">5장 하드웨어 부품 선정</option><option value="6">6장 제품 자체인증 진행</option></select></div>
@@ -125,10 +125,31 @@ async function showReview(wrong){
  });
  $("#reviewPanel").classList.remove("hidden")
 }
-function showToolPage(page){$("#home").classList.toggle("hidden",page!=="home");$("#feedbackPage").classList.toggle("hidden",page!=="feedback");$("#questionBankPage").classList.toggle("hidden",page!=="questions");if(page==="questions")loadCommunityQuestions();window.scrollTo({top:0,behavior:"smooth"})}
+let activeToolPage="home";
+function renderToolPage(page){
+ activeToolPage=page;
+ $("#home").classList.toggle("hidden",page!=="home");
+ $("#feedbackPage").classList.toggle("hidden",page!=="feedback");
+ $("#questionBankPage").classList.toggle("hidden",page!=="questions");
+ if(page==="questions")loadCommunityQuestions();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function showToolPage(page){
+ if(page===activeToolPage)return;
+ history.pushState({cbtToolPage:page},"","#"+(page==="home"?"home":page==="feedback"?"feedback":"questions"));
+ renderToolPage(page);
+}
+function goBackToolPage(){
+ if(activeToolPage!=="home" && history.state?.cbtToolPage){history.back();return;}
+ renderToolPage("home");
+}
+window.addEventListener("popstate",event=>{
+ const page=event.state?.cbtToolPage||"home";
+ renderToolPage(page);
+});
 $("#openFeedback").onclick=()=>showToolPage("feedback");
 $("#openQuestionBank").onclick=()=>showToolPage("questions");
-document.querySelectorAll(".toolBack").forEach(b=>b.onclick=()=>showToolPage("home"));
+document.querySelectorAll(".toolBack").forEach(b=>b.onclick=goBackToolPage);
 $("#mode").onchange=()=>$("#chapterField").classList.toggle("hidden",$("#mode").value!=="chapter");$("#chapterField").classList.add("hidden");
 $("#start").onclick=start;$("#prev").onclick=()=>{save();idx--;render()};$("#next").onclick=()=>{save();idx++;render()};$("#finish").onclick=()=>{if(confirm("답안을 제출하고 채점할까요?"))grade()};$("#review").onclick=()=>showReview(false);$("#wrongOnly").onclick=()=>showReview(true);$("#again").onclick=()=>{qs=[];answers={};$("#result").classList.add("hidden");$("#home").classList.remove("hidden")};
 $("#shortAnswer").addEventListener("input",()=>{answers[idx]=$("#shortAnswer").value;});
