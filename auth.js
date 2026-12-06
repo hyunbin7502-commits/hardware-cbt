@@ -90,15 +90,23 @@
           if(!confirm(email+" 회원을 생성하고 즉시 승인할까요?"))return;
           button.disabled=true;notice.textContent="추가 중...";
           try{
-            const {data:{session}}=await client.auth.getSession();
-            if(!session)throw new Error("관리자 로그인이 필요합니다.");
-            const response=await fetch(cfg.SUPABASE_URL+"/functions/v1/admin-create-member",{
-              method:"POST",
-              headers:{"Content-Type":"application/json","apikey":cfg.SUPABASE_ANON_KEY,"Authorization":"Bearer "+session.access_token},
-              body:JSON.stringify({email,password,display_name})
+            const {data:{user:currentUser},error:sessionError}=await client.auth.getUser();
+            if(sessionError||!currentUser)throw new Error("관리자 로그인이 필요합니다. 로그아웃 후 다시 로그인해 주세요.");
+            const {data:result,error:functionError}=await client.functions.invoke("admin-create-member",{
+              body:{email,password,display_name}
             });
-            const result=await response.json();
-            if(!response.ok)throw new Error(result.error||"회원 추가 실패");
+            if(functionError){
+              let detail=functionError.message||"회원 추가 함수 호출에 실패했습니다.";
+              try{
+                const context=functionError.context;
+                if(context && typeof context.json==="function"){
+                  const payload=await context.json();
+                  detail=payload.error||payload.message||detail;
+                }
+              }catch(_){}
+              throw new Error(detail);
+            }
+            if(!result?.success)throw new Error(result?.error||"회원 생성 결과를 확인하지 못했습니다.");
             notice.textContent="회원 생성 및 승인 완료: "+result.email;
             form.querySelector("#newMemberEmail").value="";
             form.querySelector("#newMemberName").value="";
