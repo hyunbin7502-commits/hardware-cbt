@@ -8,7 +8,7 @@
 *{box-sizing:border-box}body{margin:0}button,select,input,textarea{font:inherit}button{border:0;border-radius:10px;padding:11px 16px;background:#315bd6;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.secondary{background:#e9edf6;color:#25334f}.danger{background:#fff0ef;color:#a52a25}
 header{background:#101a32;color:white;padding:23px max(18px,calc((100% - 1050px)/2))}header h1{font-size:21px;margin:0 0 5px}header p{margin:0;color:#bac6dc;font-size:13px}
 main{max-width:1050px;margin:25px auto;padding:0 16px}.panel{background:#fff;border:1px solid #e1e6ef;border-radius:16px;padding:22px;margin-bottom:15px;box-shadow:0 4px 18px #18274408}
-h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-height:1.65}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.field{display:grid;gap:6px;margin:14px 0}.field label{font-size:13px;font-weight:700;color:#46536a}select,input,textarea{border:1px solid #d6deeb;border-radius:9px;padding:10px;background:white;color:#172033}select{min-width:220px}.stats{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tag{font-size:12px;background:#edf2ff;color:#3452a1;padding:7px 10px;border-radius:99px}.hidden{display:none!important}
+h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-height:1.65}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.field{display:grid;gap:6px;margin:14px 0}.field label{font-size:13px;font-weight:700;color:#46536a}select,input,textarea{border:1px solid #d6deeb;border-radius:9px;padding:10px;background:white;color:#172033}select{min-width:220px}.stats{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tag{font-size:12px;background:#edf2ff;color:#3452a1;padding:7px 10px;border-radius:99px}.hidden{display:none!important}.tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}.tool-tile{min-height:145px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;text-align:left;padding:20px;border:1px solid #dce3ef;border-radius:14px}.tool-tile strong{font-size:16px}.tool-tile small{font-size:12px;font-weight:500;color:#69758a}.tool-icon{font-size:30px}@media(max-width:560px){.tool-grid{grid-template-columns:1fr}}
 .progressbar{height:7px;background:#e8edf5;border-radius:9px;overflow:hidden;margin:14px 0}.progressbar span{display:block;height:100%;background:#315bd6;width:0}.question{font-size:20px;line-height:1.6;margin:18px 0}.answerlist{display:grid;gap:9px;margin:16px 0}.answer{width:100%;text-align:left;background:#f8f9fc;color:#1b2940;border:1px solid #dce3ef;font-weight:500}.answer.selected{border:2px solid #315bd6;background:#edf2ff}.answer small{color:#77839a}.nav{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:18px 0}.nav button{padding:8px 0;background:#edf0f6;color:#47546b}.nav button.done{background:#dce8ff;color:#244ca8}.nav button.current{outline:2px solid #315bd6}.resultnum{font-size:34px;font-weight:850;letter-spacing:-1px}.reviewitem{border-top:1px solid #e8edf4;padding:16px 0}.good{color:#13764b}.bad{color:#b42318}.model{background:#f5f7fb;border-radius:10px;padding:12px;line-height:1.7;margin-top:8px;white-space:pre-wrap}.shared-explanation{color:#c62828;background:#fff6f6;border-left:3px solid #d32f2f;padding:12px;border-radius:7px;margin-top:10px;line-height:1.75;white-space:pre-wrap}.explanation-editor{width:100%;color:#c62828;border:1px solid #efb2b2;background:#fffafa;line-height:1.7;margin-top:8px}.foot{padding:10px 2px 30px;color:#788398;font-size:12px}
 @media(max-width:560px){.panel{padding:16px}.nav{grid-template-columns:repeat(6,1fr)}select{width:100%}.question{font-size:18px}}
 </style></head>
@@ -21,15 +21,15 @@ h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-heigh
 <div class="field" id="chapterField"><label for="chapter">학습할 장</label><select id="chapter"><option value="1">1장 정보통신기기 사양결정</option><option value="2">2장 제품회로설계</option><option value="3">3장 정보통신기기 PCB 개발</option><option value="4">4장 타겟보드 제작</option><option value="5">5장 하드웨어 부품 선정</option><option value="6">6장 제품 자체인증 진행</option></select></div>
 <div class="stats"><span class="tag" id="bankCount">문제은행 확인 중</span><span class="tag">랜덤 출제</span><span class="tag">답안 임시 저장</span><span class="tag">오답 복습</span></div>
 <button id="start">시험 시작</button><p id="notice" class="muted"></p>
-<div class="reviewitem" style="margin-top:22px">
-<h2>문제점 · 수정사항 보내기</h2>
+<div class="reviewitem" style="margin-top:22px"><h2>회원 도구</h2><p class="muted">원하는 기능을 선택해 별도 화면에서 이용할 수 있습니다. 두 기능은 같은 회원 계정과 공용 데이터베이스를 사용합니다.</p><div class="tool-grid"><button type="button" class="tool-tile secondary" id="openFeedback"><span class="tool-icon">✉️</span><strong>문제점 · 수정사항 보내기</strong><small>오류 신고와 개선 요청 전달</small></button><button type="button" class="tool-tile secondary" id="openQuestionBank"><span class="tool-icon">📝</span><strong>문제 만들기 · 문제은행</strong><small>문제 등록, 장별 조회, 공동 수정</small></button></div></div>
+<section id="feedbackPage" class="panel hidden"><div class="row"><button type="button" class="secondary toolBack">← 학습 화면</button></div><h2>문제점 · 수정사항 보내기</h2>
 <p class="muted">문제 오류, 정답·해설 수정, 보기 수정, 기능 제안 등을 보내주세요. 접수 내용은 관리자에게 전달됩니다.</p>
 <div class="field"><label for="feedbackCategory">문의 종류</label><select id="feedbackCategory"><option>문제 오류</option><option>정답·해설 수정</option><option>보기 수정</option><option>기능 개선 제안</option><option>기타 문의</option></select></div>
 <div class="field"><label for="feedbackSubject">제목</label><input id="feedbackSubject" maxlength="120" placeholder="예: 2장 3번 보기 오류"></div>
 <div class="field"><label for="feedbackMessage">내용</label><textarea id="feedbackMessage" rows="5" maxlength="5000" placeholder="문제가 있는 부분과 올바른 내용 등을 자세히 적어주세요."></textarea></div>
 <div class="row"><button type="button" id="sendFeedback">메시지 보내기</button><span id="feedbackNotice" class="muted" aria-live="polite"></span></div>
-
-<div class="reviewitem" id="communityQuestionPanel" style="margin-top:22px">
+</section>
+<section id="questionBankPage" class="panel hidden"><div class="row"><button type="button" class="secondary toolBack">← 학습 화면</button></div><div id="communityQuestionPanel">
 <h2>회원 문제은행</h2><p class="muted">회원이 등록한 문제는 모든 회원에게 공유됩니다. 승인된 회원은 모든 회원의 문제를 함께 출제·수정·삭제할 수 있습니다.</p>
 <div class="field"><label>장 선택</label><select id="cqChapter"><option value="1">1장 정보통신기기 사양결정</option><option value="2">2장 제품회로설계</option><option value="3">3장 정보통신기기 PCB 개발</option><option value="4">4장 타겟보드 제작</option><option value="5">5장 하드웨어 부품 선정</option><option value="6">6장 제품 자체인증 진행</option></select></div>
 <div class="field"><label>문제 유형</label><select id="cqMode"><option value="written">객관식 (4지선다)</option><option value="interview">면접 서술형</option></select></div>
@@ -39,8 +39,7 @@ h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-heigh
 <div class="field"><label>해설</label><textarea id="cqExplanation" rows="3" maxlength="5000"></textarea></div>
 <div class="field"><label>문제 이미지 (선택, JPG/PNG/WebP 5MB 이하)</label><input id="cqImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="cqPreview" class="hidden" alt="문제 이미지 미리보기" style="max-width:100%;max-height:240px"></div>
 <div class="row"><button type="button" id="cqSave">문제 등록</button><button type="button" class="secondary" id="cqCancel">초기화</button><span id="cqNotice" class="muted"></span></div><h3>선택한 장의 문제 목록</h3><p class="muted">위의 장 선택을 바꾸면 해당 장에 등록된 문제만 표시됩니다. 새 문제도 선택한 장으로 자동 분류됩니다.</p><div id="cqMine"></div>
-</div>
-</div>
+</div></section>
 </section>
 <section id="exam" class="hidden">
 <div class="panel">
@@ -122,6 +121,10 @@ async function showReview(wrong){
  });
  $("#reviewPanel").classList.remove("hidden")
 }
+function showToolPage(page){$("#home").classList.toggle("hidden",page!=="home");$("#feedbackPage").classList.toggle("hidden",page!=="feedback");$("#questionBankPage").classList.toggle("hidden",page!=="questions");if(page==="questions")loadCommunityQuestions();window.scrollTo({top:0,behavior:"smooth"})}
+$("#openFeedback").onclick=()=>showToolPage("feedback");
+$("#openQuestionBank").onclick=()=>showToolPage("questions");
+document.querySelectorAll(".toolBack").forEach(b=>b.onclick=()=>showToolPage("home"));
 $("#mode").onchange=()=>$("#chapterField").classList.toggle("hidden",$("#mode").value!=="chapter");$("#chapterField").classList.add("hidden");
 $("#start").onclick=start;$("#prev").onclick=()=>{save();idx--;render()};$("#next").onclick=()=>{save();idx++;render()};$("#finish").onclick=()=>{if(confirm("답안을 제출하고 채점할까요?"))grade()};$("#review").onclick=()=>showReview(false);$("#wrongOnly").onclick=()=>showReview(true);$("#again").onclick=()=>{qs=[];answers={};$("#result").classList.add("hidden");$("#home").classList.remove("hidden")};
 $("#shortAnswer").addEventListener("input",()=>{answers[idx]=$("#shortAnswer").value;});
