@@ -30,7 +30,7 @@ h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-heigh
 <div class="row"><button type="button" id="sendFeedback">메시지 보내기</button><span id="feedbackNotice" class="muted" aria-live="polite"></span></div>
 
 <div class="reviewitem" id="communityQuestionPanel" style="margin-top:22px">
-<h2>회원 문제은행</h2><p class="muted">회원이 등록한 문제는 모든 회원의 문제은행에 공유됩니다. 본인이 등록한 문제만 수정·삭제할 수 있습니다.</p>
+<h2>회원 문제은행</h2><p class="muted">회원이 등록한 문제는 모든 회원에게 공유됩니다. 승인된 회원은 모든 회원의 문제를 함께 출제·수정·삭제할 수 있습니다.</p>
 <div class="field"><label>장 선택</label><select id="cqChapter"><option value="1">1장 정보통신기기 사양결정</option><option value="2">2장 제품회로설계</option><option value="3">3장 정보통신기기 PCB 개발</option><option value="4">4장 타겟보드 제작</option><option value="5">5장 하드웨어 부품 선정</option><option value="6">6장 제품 자체인증 진행</option></select></div>
 <div class="field"><label>문제 유형</label><select id="cqMode"><option value="written">객관식 (4지선다)</option><option value="interview">면접 서술형</option></select></div>
 <div class="field"><label>문제 내용</label><textarea id="cqQuestion" rows="3" maxlength="2000"></textarea></div>
@@ -38,7 +38,7 @@ h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-heigh
 <div id="cqInterviewFields" class="hidden"><div class="field"><label>모범답안</label><textarea id="cqAnswerText" rows="4" maxlength="5000"></textarea></div></div>
 <div class="field"><label>해설</label><textarea id="cqExplanation" rows="3" maxlength="5000"></textarea></div>
 <div class="field"><label>문제 이미지 (선택, JPG/PNG/WebP 5MB 이하)</label><input id="cqImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="cqPreview" class="hidden" alt="문제 이미지 미리보기" style="max-width:100%;max-height:240px"></div>
-<div class="row"><button type="button" id="cqSave">문제 등록</button><button type="button" class="secondary" id="cqCancel">초기화</button><span id="cqNotice" class="muted"></span></div><h3>내가 등록한 문제</h3><div id="cqMine"></div>
+<div class="row"><button type="button" id="cqSave">문제 등록</button><button type="button" class="secondary" id="cqCancel">초기화</button><span id="cqNotice" class="muted"></span></div><h3>전체 회원 공용 문제 목록</h3><div id="cqMine"></div>
 </div>
 </div>
 </section>
@@ -151,11 +151,12 @@ async function loadCommunityQuestions(){
  bank.splice(0,bank.length,...bank.filter(q=>!q._community),...contributed);updateHome();renderMyCommunityQuestions(data||[]);
 }
 function renderMyCommunityQuestions(rows){
- const box=$("#cqMine");box.replaceChildren();const mine=rows.filter(r=>r.user_id===window.__cbtUserId);
- if(!mine.length){box.textContent="아직 등록한 문제가 없습니다.";return}
- mine.forEach(r=>{const card=document.createElement("div");card.className="reviewitem";const title=document.createElement("b");title.textContent=r.chapter+"장 · "+r.question;card.append(title);
- const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="수정";edit.onclick=()=>{$("#cqChapter").value=String(r.chapter);$("#cqMode").value=r.mode;$("#cqMode").dispatchEvent(new Event("change"));$("#cqQuestion").value=r.question;$("#cqExplanation").value=r.explanation||"";$("#cqAnswer").value=String(r.answer??0);$("#cqAnswerText").value=r.answer_text||"";(r.options||[]).forEach((v,n)=>$("#cqOpt"+n).value=v);editingQuestionId=r.id;$("#cqSave").textContent="수정 저장";window.scrollTo({top:$("#communityQuestionPanel").offsetTop,behavior:"smooth"})};
- const del=document.createElement("button");del.type="button";del.className="secondary";del.textContent="삭제";del.onclick=async()=>{if(!confirm("이 문제를 삭제할까요?"))return;const {error}=await sharedClient.from("cbt_user_questions").delete().eq("id",r.id);if(error){alert(error.message);return}await loadCommunityQuestions()};card.append(edit,del);box.append(card)});
+ const box=$("#cqMine");box.replaceChildren();
+ if(!rows.length){box.textContent="아직 등록된 공용 문제가 없습니다.";return}
+ rows.forEach(r=>{const card=document.createElement("div");card.className="reviewitem";const title=document.createElement("b");title.textContent=r.chapter+"장 · "+(r.mode==="interview"?"면접":"객관식")+" · "+r.question;card.append(title);
+ const meta=document.createElement("p");meta.className="muted";meta.textContent="등록자: "+(r.user_id===window.__cbtUserId?"나":"회원")+" · "+new Date(r.created_at).toLocaleString("ko-KR");card.append(meta);
+ const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="수정";edit.onclick=()=>{$("#cqChapter").value=String(r.chapter);$("#cqMode").value=r.mode;$("#cqMode").dispatchEvent(new Event("change"));$("#cqQuestion").value=r.question;$("#cqExplanation").value=r.explanation||"";$("#cqAnswer").value=String(r.answer??0);$("#cqAnswerText").value=r.answer_text||"";for(let n=0;n<4;n++)$("#cqOpt"+n).value=(r.options||[])[n]||"";editingQuestionId=r.id;$("#cqSave").textContent="수정 저장";window.scrollTo({top:$("#communityQuestionPanel").offsetTop,behavior:"smooth"})};
+ const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="삭제";del.onclick=async()=>{if(!confirm("이 공용 문제를 삭제할까요? 모든 회원의 문제은행에서 제거됩니다."))return;const {error}=await sharedClient.from("cbt_user_questions").delete().eq("id",r.id);if(error){alert("삭제 실패: "+error.message);return}await loadCommunityQuestions()};card.append(edit,del);box.append(card)});
 }
 function resetCommunityForm(){editingQuestionId=null;$("#cqQuestion").value="";$("#cqExplanation").value="";$("#cqAnswerText").value="";$("#cqAnswer").value="0";for(let n=0;n<4;n++)$("#cqOpt"+n).value="";$("#cqImage").value="";$("#cqPreview").classList.add("hidden");$("#cqSave").textContent="문제 등록";$("#cqNotice").textContent=""}
 $("#cqMode").onchange=()=>{const interview=$("#cqMode").value==="interview";$("#cqChoiceFields").classList.toggle("hidden",interview);$("#cqInterviewFields").classList.toggle("hidden",!interview);if(interview&&Number($("#cqChapter").value)<5)$("#cqChapter").value="5";if(!interview&&Number($("#cqChapter").value)>4)$("#cqChapter").value="1"};
@@ -170,8 +171,8 @@ $("#cqSave").onclick=async()=>{
  else{answer_text=$("#cqAnswerText").value.trim();if(!answer_text||chapter<5){notice.textContent="면접 문제는 5~6장과 모범답안이 필요합니다.";return}}
  button.disabled=true;notice.textContent="저장 중...";
  try{let image_url=null;const file=$("#cqImage").files[0];if(file){if(file.size>5242880||!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("이미지는 JPG/PNG/WebP 5MB 이하만 가능합니다.");const path=user.id+"/"+crypto.randomUUID()+"."+file.type.split("/")[1];const {error:up}=await sharedClient.storage.from("cbt-question-images").upload(path,file,{contentType:file.type});if(up)throw up;image_url=sharedClient.storage.from("cbt-question-images").getPublicUrl(path).data.publicUrl}
- const payload={user_id:user.id,chapter,mode,question,options,answer,answer_text,explanation:$("#cqExplanation").value.trim(),image_url};
- const query=editingQuestionId?sharedClient.from("cbt_user_questions").update(payload).eq("id",editingQuestionId):sharedClient.from("cbt_user_questions").insert(payload);const {error}=await query;if(error)throw error;
+ const payload={chapter,mode,question,options,answer,answer_text,explanation:$("#cqExplanation").value.trim(),image_url};
+ const query=editingQuestionId?sharedClient.from("cbt_user_questions").update(payload).eq("id",editingQuestionId):sharedClient.from("cbt_user_questions").insert({...payload,user_id:user.id});const {error}=await query;if(error)throw error;
  notice.textContent="문제가 전체 회원에게 공유되었습니다.";resetCommunityForm();await loadCommunityQuestions();
  }catch(e){notice.textContent="저장 실패: "+(e.message||String(e))}finally{button.disabled=false}
 };
