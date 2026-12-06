@@ -30,6 +30,21 @@ h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-heigh
 <div class="field"><label for="feedbackSubject">제목</label><input id="feedbackSubject" maxlength="120" placeholder="예: 2장 3번 보기 오류"></div>
 <div class="field"><label for="feedbackMessage">내용</label><textarea id="feedbackMessage" rows="5" maxlength="5000" placeholder="문제가 있는 부분과 올바른 내용 등을 자세히 적어주세요."></textarea></div>
 <div class="row"><button type="button" id="sendFeedback">메시지 보내기</button><span id="feedbackNotice" class="muted" aria-live="polite"></span></div>
+</section>
+<section id="questionBankPage" class="panel hidden">
+<div class="row"><button type="button" class="secondary toolBack">← 학습 화면</button></div>
+<div id="communityQuestionPanel">
+<h2>회원 문제은행</h2><p class="muted">회원이 등록한 문제는 모든 회원에게 공유됩니다. 승인된 회원은 모든 회원의 문제를 함께 출제·수정·삭제할 수 있습니다.</p>
+<div class="field"><label>장 선택</label><select id="cqChapter"><option value="1">1장 정보통신기기 사양결정</option><option value="2">2장 제품회로설계</option><option value="3">3장 정보통신기기 PCB 개발</option><option value="4">4장 타겟보드 제작</option><option value="5">5장 하드웨어 부품 선정</option><option value="6">6장 제품 자체인증 진행</option></select></div>
+<div class="field"><label>문제 유형</label><select id="cqMode"><option value="written">객관식 (4지선다)</option><option value="interview">면접 서술형</option></select></div>
+<div class="field"><label>문제 내용</label><textarea id="cqQuestion" rows="3" maxlength="2000"></textarea></div>
+<div id="cqChoiceFields"><div class="field"><label>보기 1~4</label><input id="cqOpt0" placeholder="보기 1"><input id="cqOpt1" placeholder="보기 2"><input id="cqOpt2" placeholder="보기 3"><input id="cqOpt3" placeholder="보기 4"></div><div class="field"><label>정답 번호</label><select id="cqAnswer"><option value="0">1번</option><option value="1">2번</option><option value="2">3번</option><option value="3">4번</option></select></div></div>
+<div id="cqInterviewFields" class="hidden"><div class="field"><label>모범답안</label><textarea id="cqAnswerText" rows="4" maxlength="5000"></textarea></div></div>
+<div class="field"><label>해설</label><textarea id="cqExplanation" rows="3" maxlength="5000"></textarea></div>
+<div class="field"><label>문제 이미지 (선택, JPG/PNG/WebP 5MB 이하)</label><input id="cqImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="cqPreview" class="hidden" alt="문제 이미지 미리보기" style="max-width:100%;max-height:240px"></div>
+<div class="row"><button type="button" id="cqSave">문제 등록</button><button type="button" class="secondary" id="cqCancel">초기화</button><span id="cqNotice" class="muted"></span></div><h3>선택한 장의 문제 목록</h3><p class="muted">선택한 장의 문제만 표시됩니다. 새 문제도 해당 장으로 자동 분류됩니다.</p><div id="cqMine"></div>
+</div>
+</section>
 <section id="exam" class="hidden">
 <div class="panel">
 <div class="row" style="justify-content:space-between"><span class="tag" id="progress"></span><span class="muted" id="chapterLabel"></span></div>
