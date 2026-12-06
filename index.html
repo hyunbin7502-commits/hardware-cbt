@@ -38,7 +38,7 @@ h2{font-size:19px;margin:0 0 14px}.muted{color:#69758a;font-size:13px;line-heigh
 <div id="cqInterviewFields" class="hidden"><div class="field"><label>모범답안</label><textarea id="cqAnswerText" rows="4" maxlength="5000"></textarea></div></div>
 <div class="field"><label>해설</label><textarea id="cqExplanation" rows="3" maxlength="5000"></textarea></div>
 <div class="field"><label>문제 이미지 (선택, JPG/PNG/WebP 5MB 이하)</label><input id="cqImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="cqPreview" class="hidden" alt="문제 이미지 미리보기" style="max-width:100%;max-height:240px"></div>
-<div class="row"><button type="button" id="cqSave">문제 등록</button><button type="button" class="secondary" id="cqCancel">초기화</button><span id="cqNotice" class="muted"></span></div><h3>전체 회원 공용 문제 목록</h3><div id="cqMine"></div>
+<div class="row"><button type="button" id="cqSave">문제 등록</button><button type="button" class="secondary" id="cqCancel">초기화</button><span id="cqNotice" class="muted"></span></div><h3>선택한 장의 문제 목록</h3><p class="muted">위의 장 선택을 바꾸면 해당 장에 등록된 문제만 표시됩니다. 새 문제도 선택한 장으로 자동 분류됩니다.</p><div id="cqMine"></div>
 </div>
 </div>
 </section>
@@ -143,23 +143,30 @@ $("#sendFeedback").onclick=async()=>{
 };
 
 let editingQuestionId=null;
+let cachedCommunityQuestions=[];
 async function loadCommunityQuestions(){
  if(!sharedClient)return;
  const {data,error}=await sharedClient.from("cbt_user_questions").select("*").order("created_at",{ascending:true});
  if(error){$("#cqNotice").textContent="공유 문제 불러오기 실패: "+error.message;return}
+ cachedCommunityQuestions=data||[];
  const contributed=(data||[]).map(r=>({id:r.id,user_id:r.user_id,chapter:Number(r.chapter),type:r.mode==="interview"?"interview":"choice",typeLabel:"회원 등록",question:r.question,options:r.options||[],answer:r.answer,answerText:r.answer_text,solution:r.answer_text,explanation:r.explanation||"",image_url:r.image_url,_key:"community-"+r.id,_community:true}));
- bank.splice(0,bank.length,...bank.filter(q=>!q._community),...contributed);updateHome();renderMyCommunityQuestions(data||[]);
+ bank.splice(0,bank.length,...bank.filter(q=>!q._community),...contributed);updateHome();renderMyCommunityQuestions(cachedCommunityQuestions);
 }
 function renderMyCommunityQuestions(rows){
  const box=$("#cqMine");box.replaceChildren();
- if(!rows.length){box.textContent="아직 등록된 공용 문제가 없습니다.";return}
- rows.forEach(r=>{const card=document.createElement("div");card.className="reviewitem";const title=document.createElement("b");title.textContent=r.chapter+"장 · "+(r.mode==="interview"?"면접":"객관식")+" · "+r.question;card.append(title);
+ const selectedChapter=Number($("#cqChapter").value);
+ const chapterRows=rows.filter(r=>Number(r.chapter)===selectedChapter);
+ const chapterName=$("#cqChapter").selectedOptions[0]?.textContent||`${selectedChapter}장`;
+ const heading=document.createElement("p");heading.className="muted";heading.textContent=chapterName+"에 분류된 문제 "+chapterRows.length+"개";box.append(heading);
+ if(!chapterRows.length){const empty=document.createElement("p");empty.textContent="이 장에는 등록된 문제가 없습니다. 위 입력창에서 문제를 추가하면 이 장에 분류됩니다.";box.append(empty);return}
+ chapterRows.forEach(r=>{const card=document.createElement("div");card.className="reviewitem";const title=document.createElement("b");title.textContent=r.chapter+"장 · "+(r.mode==="interview"?"면접":"객관식")+" · "+r.question;card.append(title);
  const meta=document.createElement("p");meta.className="muted";meta.textContent="등록자: "+(r.user_id===window.__cbtUserId?"나":"회원")+" · "+new Date(r.created_at).toLocaleString("ko-KR");card.append(meta);
  const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="수정";edit.onclick=()=>{$("#cqChapter").value=String(r.chapter);$("#cqMode").value=r.mode;$("#cqMode").dispatchEvent(new Event("change"));$("#cqQuestion").value=r.question;$("#cqExplanation").value=r.explanation||"";$("#cqAnswer").value=String(r.answer??0);$("#cqAnswerText").value=r.answer_text||"";for(let n=0;n<4;n++)$("#cqOpt"+n).value=(r.options||[])[n]||"";editingQuestionId=r.id;$("#cqSave").textContent="수정 저장";window.scrollTo({top:$("#communityQuestionPanel").offsetTop,behavior:"smooth"})};
  const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="삭제";del.onclick=async()=>{if(!confirm("이 공용 문제를 삭제할까요? 모든 회원의 문제은행에서 제거됩니다."))return;const {error}=await sharedClient.from("cbt_user_questions").delete().eq("id",r.id);if(error){alert("삭제 실패: "+error.message);return}await loadCommunityQuestions()};card.append(edit,del);box.append(card)});
 }
 function resetCommunityForm(){editingQuestionId=null;$("#cqQuestion").value="";$("#cqExplanation").value="";$("#cqAnswerText").value="";$("#cqAnswer").value="0";for(let n=0;n<4;n++)$("#cqOpt"+n).value="";$("#cqImage").value="";$("#cqPreview").classList.add("hidden");$("#cqSave").textContent="문제 등록";$("#cqNotice").textContent=""}
-$("#cqMode").onchange=()=>{const interview=$("#cqMode").value==="interview";$("#cqChoiceFields").classList.toggle("hidden",interview);$("#cqInterviewFields").classList.toggle("hidden",!interview);if(interview&&Number($("#cqChapter").value)<5)$("#cqChapter").value="5";if(!interview&&Number($("#cqChapter").value)>4)$("#cqChapter").value="1"};
+$("#cqChapter").onchange=()=>renderMyCommunityQuestions(cachedCommunityQuestions);
+$("#cqMode").onchange=()=>{const interview=$("#cqMode").value==="interview";$("#cqChoiceFields").classList.toggle("hidden",interview);$("#cqInterviewFields").classList.toggle("hidden",!interview);if(interview&&Number($("#cqChapter").value)<5)$("#cqChapter").value="5";if(!interview&&Number($("#cqChapter").value)>4)$("#cqChapter").value="1";renderMyCommunityQuestions(cachedCommunityQuestions)};
 $("#cqCancel").onclick=resetCommunityForm;
 $("#cqImage").onchange=()=>{const file=$("#cqImage").files[0];if(file){$("#cqPreview").src=URL.createObjectURL(file);$("#cqPreview").classList.remove("hidden")}};
 $("#cqSave").onclick=async()=>{
